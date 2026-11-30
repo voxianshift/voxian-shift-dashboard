@@ -8,14 +8,28 @@ import {
 } from "@voxian/shared"
 import { chatOwner, newChatOwner } from "./chat-store.ts"
 import { curatedOccupationCodes } from "./navigator-pathways.ts"
-import type { z } from "zod"
+import { sendRoleRequestEmails } from "./role-request-email.ts"
+import { z } from "zod"
 
 type Commitment = z.infer<typeof commitmentSchema>
+const roleRequestSchema = z.strictObject({
+  roleTitle: z.string().trim().min(1).max(160),
+  email: z.string().trim().max(254).pipe(z.email()),
+})
+type RoleRequest = z.infer<typeof roleRequestSchema>
+type SavedRoleRequest = RoleRequest & {
+  emailBatchId: string
+  emailSent: boolean
+  teamEmailSent: boolean
+}
+
 export interface GuestStore {
   profile(owner: string): Promise<ProfileState | null>
   saveProfile(owner: string, state: ProfileState): Promise<ProfileState>
   commitment(owner: string): Promise<Commitment | null>
   saveCommitment(owner: string, commitment: Commitment | null): Promise<void>
+  saveRoleRequest(request: RoleRequest): Promise<SavedRoleRequest>
+  acceptRoleRequestEmails(emailBatchId: string, requesterEmailSent: boolean): Promise<void>
   reset(owner: string, scope: "profile" | "all"): Promise<void>
   close(): Promise<void>
 }
@@ -97,6 +111,27 @@ export function createGuestStore(connectionString: string): GuestStore {
         [owner, JSON.stringify(commitment)],
       )
     },
+    async saveRoleRequest({ roleTitle, email }) {
+      // Keep the original email payload stable for Resend retries after a duplicate submission.
+      const result = await pool.query<SavedRoleRequest>(
+        `INSERT INTO role_requests(role_title,email) VALUES ($1,$2)
+         ON CONFLICT (lower(role_title), lower(email)) DO UPDATE SET role_title = role_requests.role_title
+         RETURNING role_title AS "roleTitle", email, email_batch_id AS "emailBatchId",
+                   emails_accepted_at IS NOT NULL AS "emailSent",
+                   team_email_accepted_at IS NOT NULL AS "teamEmailSent"`,
+        [roleTitle, email],
+      )
+      return result.rows[0]!
+    },
+    async acceptRoleRequestEmails(emailBatchId, requesterEmailSent) {
+      await pool.query(
+        `UPDATE role_requests
+         SET team_email_accepted_at = COALESCE(team_email_accepted_at, now()),
+             emails_accepted_at = CASE WHEN $2 THEN COALESCE(emails_accepted_at, now()) ELSE emails_accepted_at END
+         WHERE email_batch_id = $1`,
+        [emailBatchId, requesterEmailSent],
+      )
+    },
     async reset(owner, scope) {
       const client = await pool.connect()
       try {
@@ -176,6 +211,26 @@ export function registerGuest(app: FastifyInstance, store?: GuestStore) {
         return reply.code(400).send({ error: "Check your plan and completed session dates." })
       await store!.saveCommitment(chatOwner(request)!, parsed.data)
       return { commitment: parsed.data }
+    })
+    routes.post("/guest/role-requests", { bodyLimit: 4_096 }, async (request, reply) => {
+      const parsed = roleRequestSchema.safeParse(request.body)
+      if (!parsed.success)
+        return reply.code(400).send({ error: "Enter a role title and a valid email address." })
+      const saved = await store!.saveRoleRequest(parsed.data)
+      if (saved.emailSent) return { emailSent: true }
+      try {
+        const requesterEmailSent = await sendRoleRequestEmails(saved)
+        if (requesterEmailSent !== null) {
+          if (!saved.teamEmailSent || requesterEmailSent)
+            await store!.acceptRoleRequestEmails(saved.emailBatchId, requesterEmailSent)
+          return requesterEmailSent
+            ? { emailSent: true }
+            : { emailSent: false, demoEmailRestricted: true }
+        }
+      } catch {
+        request.log.warn({ emailBatchId: saved.emailBatchId }, "Role request email batch failed")
+      }
+      return { emailSent: false }
     })
     routes.delete("/guest/state", async (request, reply) => {
       const scope = (request.query as { scope?: string }).scope

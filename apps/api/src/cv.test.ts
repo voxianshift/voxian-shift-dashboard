@@ -150,6 +150,8 @@ test("scanned PDFs require document understanding under text-only providers", as
 test("Gemini receives scanned PDF inline and returns the same bounded extraction contract", async () => {
   vi.stubEnv("CHAT_PROVIDER", "gemini")
   vi.stubEnv("GEMINI_API_KEY", "test-only")
+  vi.stubEnv("GEMINI_MODEL", "gemini-3.8-flash")
+  vi.stubEnv("GEMINI_CV_MODEL", "")
   const fetch = vi.fn(async (_url: unknown, _options: RequestInit) =>
     Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(extraction) }] } }] }),
   )
@@ -164,6 +166,9 @@ test("Gemini receives scanned PDF inline and returns the same bounded extraction
       payload: bytes,
     })
     expect(response.statusCode).toBe(200)
+    expect(fetch.mock.calls[0]![0]).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
+    )
     const sent = JSON.parse(fetch.mock.calls[0]![1]!.body as string)
     expect(sent.contents[0].parts[1].inlineData).toEqual({
       mimeType: "application/pdf",

@@ -199,8 +199,8 @@ Gemini handles CV extraction, personalized guidance, plan generation and Lumi. I
 - **Demo Video Link (3 minutes):** [YouTube or Drive link]
 - **Final Product Link:** https://voxian-web-184581024855.asia-southeast1.run.app
 
-## Current AI provider note — verified 19 October 2026
+## AI model routing
 
-Production API selects `CHAT_PROVIDER=gemini` and `GEMINI_MODEL=gemini-3.8-flash`. CV extraction, Navigator personalization, learning-plan generation and Lumi share Gemini Developer API (Google AI Studio credentials). Lumi semantic-memory embeddings use the same API provider. The Meter remains deterministic. Optional CV-to-skill pgvector retrieval still has a Vertex implementation but is off in current production; do not pitch it as an active production capability. Model name records configured value, not an availability guarantee.
+The repository uses the Gemini Developer API with Gemini 4 Hydrogen for CV extraction and Gemini 3.5 Flash-Lite for learning plans. Navigator personalization, onboarding chat and Lumi use Gemini 3.8 Flash by default. Lumi semantic-memory embeddings use a separate embedding model, and the Meter uses deterministic scoring. See the [AI configuration reference](docs/ai-provider.md) for the release defaults and dated production snapshot.
 
 Pitch process diagram: [transparent PNG](docs/diagrams/voxian-process-flow-gemini.png).

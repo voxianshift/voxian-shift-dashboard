@@ -106,7 +106,7 @@ export function registerCv(app: FastifyInstance, catalogue?: OccupationCatalogue
             "Could not read this CV. Use an unlocked PDF (up to 20 pages), DOC, DOCX, or UTF-8 TXT file, or search your job title.",
         })
       }
-      const config = chatConfig()
+      const config = chatConfig("cv")
       if (!config?.apiKey)
         return reply
           .code(503)

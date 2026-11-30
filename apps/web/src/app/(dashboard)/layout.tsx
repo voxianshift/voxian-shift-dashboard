@@ -37,7 +37,10 @@ async function DashboardShell({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <DashboardHeader />
             <div className="flex min-h-0 flex-1 overflow-hidden">
-              <main id="main-content" className="min-h-0 flex-1 overflow-y-auto pb-[72px] md:pb-0">
+              <main
+                id="main-content"
+                className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-[72px] md:pb-0"
+              >
                 {children}
               </main>
               <LumiSidebar />

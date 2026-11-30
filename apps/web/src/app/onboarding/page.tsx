@@ -13,9 +13,9 @@ import { useCareerProfile } from "@/components/career-profile-provider"
 import { CvUpload } from "@/components/cv-upload"
 import { ProfileEditor } from "@/components/profile-editor"
 import { OnboardingBaseline } from "@/components/onboarding-baseline"
+import { MissingRoleRequest } from "@/components/missing-role-request"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { onboardingSteps, canAdvanceOnboarding } from "@/lib/onboarding-flow"
 
@@ -78,8 +78,6 @@ export default function OnboardingPage() {
         )
       }
       const result = occupationSearchSchema.parse(await response.json())
-      if (!result.occupations.length)
-        throw new Error("No close roles found. Try another title or a few words about your duties.")
       setRoles(result.occupations)
       update({ occupations: [], primaryOccupation: "", occupationNames: {} })
       setFileName("")
@@ -154,6 +152,7 @@ export default function OnboardingPage() {
           <p className="mt-3 leading-relaxed text-muted-foreground">{step.description}</p>
         </header>
         <form
+          id="onboarding-step"
           className="mt-6"
           onSubmit={(event) => {
             event.preventDefault()
@@ -200,13 +199,6 @@ export default function OnboardingPage() {
                 </div>
                 <CvUpload
                   onAccept={(context, matches, filename) => {
-                    update({ cvContext: context })
-                    if (!matches.length) {
-                      setError(
-                        "CV details saved. No reviewed role matched closely; search your job title to choose your baseline.",
-                      )
-                      return
-                    }
                     setRoles(matches)
                     update({
                       cvContext: context,
@@ -223,8 +215,9 @@ export default function OnboardingPage() {
             ) : index === 1 ? (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Matched for {fileName || profile.currentWork || "your saved occupation"}. Select
-                  one role to anchor your baseline.
+                  {roles.length
+                    ? `Matched for ${fileName || profile.currentWork || "your saved occupation"}. Select one role to anchor your baseline.`
+                    : "No close roles found. Request your role below or go back to search again."}
                 </p>
                 {roles.map((role) => (
                   <OnboardingBaseline
@@ -241,19 +234,6 @@ export default function OnboardingPage() {
                     }
                   />
                 ))}
-                <button
-                  type="button"
-                  disabled
-                  className="flex w-full cursor-not-allowed flex-wrap items-center justify-between gap-3 rounded-xl border p-5 text-left text-muted-foreground"
-                >
-                  <span className="text-lg font-semibold">My role isn't listed</span>
-                  <Badge variant="secondary">Coming soon</Badge>
-                </button>
-                {!roles.length && (
-                  <p role="status">
-                    Go back to Your work and search your title to load baseline roles.
-                  </p>
-                )}
               </div>
             ) : index === 2 ? (
               <div role="radiogroup" aria-label={step.title} className="grid gap-3 sm:grid-cols-2">
@@ -361,44 +341,50 @@ export default function OnboardingPage() {
               {error}
             </p>
           )}
-          <div className="mt-8 flex justify-end gap-4 border-t pt-5">
-            {index > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="mr-auto"
-                disabled={saving || matching}
-                onClick={() => {
-                  setIndex(index - 1)
-                  setError("")
-                }}
-              >
-                <ArrowLeft />
-                Back
-              </Button>
-            )}
-            <Button
-              type="submit"
-              disabled={saving || matching || !canAdvanceOnboarding(index, profile)}
-            >
-              {saving
-                ? "Saving…"
-                : matching
-                  ? "Matching…"
-                  : last
-                    ? "Launch My Disruption Radar"
-                    : index === 0
-                      ? "Search roles"
-                      : "Continue"}
-              <ArrowRight />
-            </Button>
-          </div>
-          <p className="mt-5 text-xs text-muted-foreground">
-            {storageAvailable
-              ? "Your answers are saved for this browser. You can edit them later."
-              : "Changes aren’t saved yet. Retry before leaving this page."}
-          </p>
         </form>
+        {index === 1 && (
+          <MissingRoleRequest
+            roleTitle={(fileName && profile.cvContext?.jobTitles[0]) || profile.currentWork}
+          />
+        )}
+        <div className="mt-8 flex justify-end gap-4 border-t pt-5">
+          {index > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="mr-auto"
+              disabled={saving || matching}
+              onClick={() => {
+                setIndex(index - 1)
+                setError("")
+              }}
+            >
+              <ArrowLeft />
+              Back
+            </Button>
+          )}
+          <Button
+            type="submit"
+            form="onboarding-step"
+            disabled={saving || matching || !canAdvanceOnboarding(index, profile)}
+          >
+            {saving
+              ? "Saving…"
+              : matching
+                ? "Matching…"
+                : last
+                  ? "Launch My Disruption Radar"
+                  : index === 0
+                    ? "Search roles"
+                    : "Continue"}
+            <ArrowRight />
+          </Button>
+        </div>
+        <p className="mt-5 text-xs text-muted-foreground">
+          {storageAvailable
+            ? "Your answers are saved for this browser. You can edit them later."
+            : "Changes aren’t saved yet. Retry before leaving this page."}
+        </p>
       </div>
     </main>
   )

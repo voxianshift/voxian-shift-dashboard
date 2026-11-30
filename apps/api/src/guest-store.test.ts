@@ -63,6 +63,13 @@ function memoryStore(): GuestStore {
       if (next) plans.set(owner, next)
       else plans.delete(owner)
     },
+    saveRoleRequest: vi.fn(async (request) => ({
+      ...request,
+      emailBatchId: "test-batch",
+      emailSent: false,
+      teamEmailSent: false,
+    })),
+    acceptRoleRequestEmails: vi.fn(async () => {}),
     reset: async (owner, scope) => {
       profiles.delete(owner)
       if (scope === "all") plans.delete(owner)
@@ -146,6 +153,136 @@ test("guest routes persist profile and plan by cookie, validate input, and isola
     })
   } finally {
     await app.close()
+  }
+})
+
+test("missing roles save validated contact details without returning the email", async () => {
+  vi.stubEnv("RESEND_API_KEY", "")
+  const store = memoryStore()
+  const saveRoleRequest = vi.spyOn(store, "saveRoleRequest")
+  const app = buildApp({ guestStore: store })
+  const post = (payload: Record<string, string>, cookie?: string) =>
+    app.inject({
+      method: "POST",
+      url: "/guest/role-requests",
+      headers: { "user-agent": "Mozilla/5.0", ...(cookie && { cookie }) },
+      payload,
+    })
+  const cookie = `voxian_chat=${"a".repeat(43)}`
+  const request = { roleTitle: "  Textile repair technician  ", email: "guest@example.invalid" }
+  try {
+    expect((await post(request)).statusCode).toBe(401)
+    expect((await post({ ...request, email: "invalid" }, cookie)).statusCode).toBe(400)
+    expect(saveRoleRequest).not.toHaveBeenCalled()
+    const saved = await post(request, cookie)
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json()).toEqual({ emailSent: false })
+    expect(saved.headers["cache-control"]).toBe("no-store")
+    expect(saveRoleRequest).toHaveBeenCalledExactlyOnceWith({
+      ...request,
+      roleTitle: "Textile repair technician",
+    })
+  } finally {
+    await app.close()
+    vi.unstubAllEnvs()
+  }
+})
+
+test("role requests retry an unsuccessful email batch and skip batches Resend already accepted", async () => {
+  vi.stubEnv("RESEND_API_KEY", "test-key")
+  vi.stubEnv("RESEND_FROM_EMAIL", "Voxian Shift <notifications@example.invalid>")
+  vi.stubEnv("ROLE_REQUEST_TEAM_EMAIL", "team@example.invalid")
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(Response.json({}, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ data: [{ id: "team-id" }, { id: "guest-id" }] }))
+  vi.stubGlobal("fetch", fetch)
+  const store = memoryStore()
+  const payload = { roleTitle: "Textile repair technician", email: "guest@example.invalid" }
+  const saved = { ...payload, emailBatchId: "test-batch", emailSent: false, teamEmailSent: false }
+  vi.spyOn(store, "saveRoleRequest").mockResolvedValue(saved)
+  const acceptEmails = vi.spyOn(store, "acceptRoleRequestEmails").mockImplementation(async () => {
+    saved.emailSent = true
+  })
+  const app = buildApp({ guestStore: store })
+  const post = () =>
+    app.inject({
+      method: "POST",
+      url: "/guest/role-requests",
+      headers: { "user-agent": "Mozilla/5.0", cookie: `voxian_chat=${"a".repeat(43)}` },
+      payload,
+    })
+  try {
+    expect((await post()).json()).toEqual({ emailSent: false })
+    expect(acceptEmails).not.toHaveBeenCalled()
+    expect((await post()).json()).toEqual({ emailSent: true })
+    expect((await post()).json()).toEqual({ emailSent: true })
+    expect(acceptEmails).toHaveBeenCalledExactlyOnceWith("test-batch", true)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    const [url, init] = fetch.mock.calls[1]!
+    expect(url).toBe("https://api.resend.com/emails/batch")
+    expect(new Headers(init!.headers).get("Idempotency-Key")).toBe("role-request/test-batch")
+    expect(fetch.mock.calls[0]![1]!.body).toBe(init!.body)
+    expect(JSON.parse(init!.body as string)).toEqual([
+      expect.objectContaining({
+        to: ["team@example.invalid"],
+        text: expect.stringContaining(payload.email),
+      }),
+      expect.objectContaining({
+        to: [payload.email],
+        text: expect.stringContaining(payload.roleTitle),
+      }),
+    ])
+  } finally {
+    await app.close()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  }
+})
+
+test("Resend demo notifies the account inbox once and can confirm the request after a sender upgrade", async () => {
+  vi.stubEnv("RESEND_API_KEY", "test-key")
+  vi.stubEnv("RESEND_FROM_EMAIL", "Voxian Shift <onboarding@resend.dev>")
+  vi.stubEnv("ROLE_REQUEST_TEAM_EMAIL", "team@example.invalid")
+  const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => {
+    return Response.json({ data: [{ id: "single-message" }] })
+  })
+  vi.stubGlobal("fetch", fetch)
+  const store = memoryStore()
+  const payload = { roleTitle: "Textile repair technician", email: "guest@example.invalid" }
+  const saved = { ...payload, emailBatchId: "test-batch", emailSent: false, teamEmailSent: false }
+  vi.spyOn(store, "saveRoleRequest").mockResolvedValue(saved)
+  vi.spyOn(store, "acceptRoleRequestEmails").mockImplementation(async (_id, requesterEmailSent) => {
+    saved.teamEmailSent = true
+    saved.emailSent ||= requesterEmailSent
+  })
+  const app = buildApp({ guestStore: store })
+  const post = () =>
+    app.inject({
+      method: "POST",
+      url: "/guest/role-requests",
+      headers: { "user-agent": "Mozilla/5.0", cookie: `voxian_chat=${"a".repeat(43)}` },
+      payload,
+    })
+  try {
+    expect((await post()).json()).toEqual({ emailSent: false, demoEmailRestricted: true })
+    expect((await post()).json()).toEqual({ emailSent: false, demoEmailRestricted: true })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    vi.stubEnv("RESEND_FROM_EMAIL", "notifications@example.invalid")
+    expect((await post()).json()).toEqual({ emailSent: true })
+    expect(fetch).toHaveBeenCalledTimes(2)
+    const outgoing = fetch.mock.calls.map(([, init]) => ({
+      key: new Headers(init!.headers).get("Idempotency-Key"),
+      recipients: JSON.parse(init!.body as string).map((mail: { to: string[] }) => mail.to),
+    }))
+    expect(outgoing).toEqual([
+      { key: "role-request/test-batch/team", recipients: [["team@example.invalid"]] },
+      { key: "role-request/test-batch/requester", recipients: [[payload.email]] },
+    ])
+  } finally {
+    await app.close()
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   }
 })
 

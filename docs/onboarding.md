@@ -16,6 +16,32 @@ Full profile answers, confirmation, skipped questions and onboarding completion 
 
 Guest endpoints: `GET/PUT /api/guest/profile`, `GET/PUT /api/guest/commitment`, and `DELETE /api/guest/state?scope=profile|all`. Profile saves update `career_occupation_selections` in the same transaction and use catalogue titles. Restart profile clears answers and role choices but keeps plan/progress and chats. Reset everything also clears plan/progress and existing chat data without depending on pgvector availability. Apply `apps/api/migrations/005_guest_state.sql` before running this version (included in `pnpm --filter @voxian/api db:migrate`).
 
+## Requests for missing roles
+
+On the role selection step, **My role isn’t listed** opens a form for a job title and an email address. It is available even when a search returns no matches. The request leaves the visitor's occupation selection unchanged.
+
+`POST /api/guest/role-requests` saves the request in PostgreSQL, then immediately asks Resend to send a confirmation to the requester and a separate notification to the team inbox. The team email includes the requested title and a contact address for follow-up when the role is added.
+
+Set these variables on the API server. For local development, use `apps/api/.env`.
+
+| Variable                  | Value                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RESEND_API_KEY`          | Resend sending API key                                                                                                                     |
+| `RESEND_FROM_EMAIL`       | `onboarding@resend.dev` for the demo, or a sender on a [domain verified in Resend](https://resend.com/docs/dashboard/domains/introduction) |
+| `ROLE_REQUEST_TEAM_EMAIL` | Gmail address that should receive team notifications                                                                                       |
+
+For the demo, set `ROLE_REQUEST_TEAM_EMAIL` to the email on your Resend account. When a visitor enters a different address, the app saves their request and sends the team notification only. Use the account email as the requester address to demonstrate both messages in that inbox. The `resend.dev` sender limits real delivery to the account email. [Resend test sender restrictions](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+
+If Resend is unavailable or the settings are missing, the request stays saved and the form lets the visitor retry the email. Repeat submissions for the same role and email reuse the original record, ignoring case. The database tracks when Resend accepts each message. Retries reuse Resend's [24-hour idempotency key](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+Apply [migrations 007](../apps/api/migrations/007_role_requests.sql) and [008](../apps/api/migrations/008_role_request_emails.sql) before deploying. Existing requests stay in the queue. The contact list is separate from guest profiles and is available through authorized database access. When adding a role, email matching contacts from the team inbox, then remove completed requests by ID.
+
+```sql
+SELECT id, role_title, email, created_at, team_email_accepted_at, emails_accepted_at
+FROM role_requests
+ORDER BY created_at;
+```
+
 ## CV upload and review
 
 Your work in onboarding and the profile editor accept PDF, DOC, DOCX and UTF-8 TXT files up to 2 MB. PDF uploads are limited to 20 pages and extracted text to 64,000 characters. The server validates format signatures; DOCX actual and declared expanded archive content is bounded to 16 MB before parsing. Parsing uses PDFParse, Mammoth and word-extractor without executing document macros.

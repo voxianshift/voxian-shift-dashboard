@@ -3,7 +3,7 @@
 import { planResource } from "@voxian/shared"
 import { ArrowUpRight, Check, Lock, Undo2 } from "lucide-react"
 import { useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -22,6 +22,7 @@ const tabs: { id: BoardStatus; label: string; empty: string }[] = [
   { id: "upcoming", label: "Upcoming", empty: "Nothing left to schedule." },
   { id: "past", label: "Past", empty: "Logged sessions will appear here." },
 ]
+const cardsPerPage = 5
 const badge: Record<BoardStatus, string> = {
   inProgress: "border-brand/40 bg-brand/10 text-brand-ink",
   missed: "border-destructive/40 bg-destructive/10 text-destructive",
@@ -53,10 +54,20 @@ export function PlanBoard({
   const { phases, items } = planBoard(commitment, today)
   const requested = useSearchParams().get("tab")
   const [tab, setTab] = useState<string | null>(null)
+  const [visibleCounts, setVisibleCounts] = useState<Partial<Record<BoardStatus, number>>>({})
+  const listId = useId()
+  const nextCard = useRef<{ list: string; index: number } | null>(null)
   // The sidebar's "missed" link can land here while Progress is already open.
   useEffect(() => {
     if (requested) setTab(requested)
   }, [requested])
+  useEffect(() => {
+    if (!nextCard.current) return
+    const { list, index } = nextCard.current
+    nextCard.current = null
+    const card = document.getElementById(list)?.children.item(index)
+    if (card instanceof HTMLElement) card.focus()
+  }, [visibleCounts])
   if (!phases.length && !items.length) return null
   const slots = commitmentSlots(commitment)
   const when = (item: BoardItem) => {
@@ -98,7 +109,12 @@ export function PlanBoard({
     }
     if (item.status === "inProgress" && item.dates.includes(today) && !done.has(today))
       return (
-        <Button size="sm" disabled={saving || logLocked} onClick={() => onToggle(today)}>
+        <Button
+          size="sm"
+          className="h-auto min-h-7 py-1 whitespace-normal"
+          disabled={saving || logLocked}
+          onClick={() => onToggle(today)}
+        >
           {logLocked ? <Lock /> : <Check />}{" "}
           {logLocked ? "Unlocks 30 min before session" : "Log session"}
         </Button>
@@ -115,7 +131,10 @@ export function PlanBoard({
   }
 
   return (
-    <section aria-labelledby="board-title" className="mt-4 rounded-xl border p-5">
+    <section
+      aria-labelledby="board-title"
+      className="@container/plan-tasks mt-4 rounded-xl border p-5"
+    >
       <h2 id="board-title" className="text-[18px] tracking-[-0.4px]">
         Plan tasks
       </h2>
@@ -133,13 +152,18 @@ export function PlanBoard({
         {tabs.map(({ id, empty }) => {
           const tabPhases = phases.filter((phase) => phase.status === id)
           const tabItems = items.filter((item) => item.status === id)
+          const visible = Math.min(visibleCounts[id] ?? cardsPerPage, counts[id])
+          const cardsId = `${listId}-${id}`
           return (
             <TabsContent key={id} value={id}>
               {!tabPhases.length && !tabItems.length && (
                 <p className="py-4 text-muted-foreground">{empty}</p>
               )}
-              <ul className="mt-2 grid grid-cols-2 gap-3 max-[760px]:grid-cols-1">
-                {tabPhases.map((phase) => {
+              <ul
+                id={cardsId}
+                className="mt-2 grid grid-cols-1 gap-3 @min-[680px]/plan-tasks:grid-cols-2"
+              >
+                {tabPhases.slice(0, visible).map((phase) => {
                   const next = items.find(
                     (item) =>
                       item.phase === phase.index &&
@@ -148,7 +172,8 @@ export function PlanBoard({
                   return (
                     <li
                       key={`phase-${phase.index}`}
-                      className="col-span-full rounded-lg border border-foreground/30 bg-muted/50 p-4"
+                      tabIndex={-1}
+                      className="col-span-full rounded-lg border border-foreground/30 bg-muted/50 p-4 focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="outline">Phase 0{phase.index + 1}</Badge>
@@ -178,11 +203,15 @@ export function PlanBoard({
                     </li>
                   )
                 })}
-                {tabItems.map((item) => {
+                {tabItems.slice(0, Math.max(0, visible - tabPhases.length)).map((item) => {
                   const resource = planResource(commitment.plan?.plan, item.resourceId)
                   const phase = phases[item.phase]
                   return (
-                    <li key={item.id} className="flex flex-col gap-2 rounded-lg border p-4">
+                    <li
+                      key={item.id}
+                      tabIndex={-1}
+                      className="flex flex-col gap-2 rounded-lg border p-4 focus-visible:outline-2 focus-visible:outline-ring"
+                    >
                       <div className="flex flex-wrap items-center gap-2 text-[12px]">
                         <Badge variant="outline" className={badge[item.status]}>
                           {tabs.find((tab) => tab.id === item.status)!.label}
@@ -229,6 +258,30 @@ export function PlanBoard({
                   )
                 })}
               </ul>
+              {counts[id] > cardsPerPage && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                  <p role="status" className="text-xs text-muted-foreground">
+                    Showing {visible} of {counts[id]} cards
+                  </p>
+                  {visible < counts[id] && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      aria-controls={cardsId}
+                      onClick={() => {
+                        nextCard.current = { list: cardsId, index: visible }
+                        setVisibleCounts((current) => ({
+                          ...current,
+                          [id]: visible + cardsPerPage,
+                        }))
+                      }}
+                    >
+                      Show more
+                    </Button>
+                  )}
+                </div>
+              )}
             </TabsContent>
           )
         })}
