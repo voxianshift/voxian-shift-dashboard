@@ -234,6 +234,40 @@ for (const failure of [
   })
 }
 
+test("Gemini high demand reports a busy service instead of an invalid schedule", async () => {
+  vi.stubEnv("CHAT_PROVIDER", "gemini")
+  vi.stubEnv("GEMINI_API_KEY", "test-only")
+  vi.stubEnv("GEMINI_MODEL", "gemini-3.8-flash")
+  vi.stubEnv("GEMINI_PLAN_MODEL", "")
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
+    Response.json(
+      {
+        error: {
+          code: 503,
+          status: "UNAVAILABLE",
+          message: "This model is currently experiencing high demand. Please try again later.",
+        },
+      },
+      { status: 503 },
+    ),
+  )
+  vi.stubGlobal("fetch", fetch)
+  const app = buildApp({ catalogue })
+  try {
+    const response = await app.inject({ method: "POST", url: "/plan", payload: request() })
+    expect(response.statusCode).toBe(503)
+    expect(response.json()).toEqual({
+      error: "The AI service is out of quota or busy. Try again in a few minutes.",
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch.mock.calls[0]![0]).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+    )
+  } finally {
+    await app.close()
+  }
+})
+
 test("invalid destination, occupation, schedule and legacy free-text requests fail before provider", async () => {
   const fetch = mockProvider()
   const app = buildApp({ catalogue })
@@ -420,7 +454,7 @@ test("one bounded schema repair can recover an extra phase without weakening cov
   }
 })
 
-test("thin resource coverage gets one repair, then the plan is accepted as-is", async () => {
+test("a valid plan with thin resource coverage returns without a second generation", async () => {
   const fetch = mockProvider((draft) => {
     for (const item of [...draft.tasks, ...draft.milestones]) delete item.resourceId
   })
@@ -428,9 +462,7 @@ test("thin resource coverage gets one repair, then the plan is accepted as-is", 
   try {
     const response = await app.inject({ method: "POST", url: "/plan", payload: request() })
     expect(response.statusCode).toBe(200)
-    expect(fetch).toHaveBeenCalledTimes(2)
-    const second = JSON.parse(fetch.mock.calls[1]![1]!.body)
-    expect(second.messages[0].content).toContain("at least 60% of tasks and milestones")
+    expect(fetch).toHaveBeenCalledTimes(1)
     const task = response.json().plan.firstMonth.find((day: any) => day.kind === "task")
     expect(task.doneWhen).toBe("One page of feedback notes saved.")
   } finally {

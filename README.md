@@ -59,6 +59,9 @@ flowchart LR
   API -->|Parameterized SQL via pg| DB[(PostgreSQL)]
   Data[Versioned research + role-library JSON] --> API
   API -->|Server-side API key| Gemini[Gemini Developer API / Google AI Studio]
+  Gemini -->|CV extraction| Hydrogen[Gemini 4 Hydrogen]
+  Gemini -->|Learning plans| Lite[Gemini 3.5 Flash-Lite]
+  Gemini -->|Other AI generation| Flash[Gemini 3.8 Flash by default]
   Secrets[Secret Manager in production] --> API
 ```
 
@@ -70,9 +73,7 @@ flowchart LR
 | Database  | PostgreSQL 18: Docker locally, Cloud SQL in production                                             |
 | Delivery  | pnpm workspaces, Vite+, GitHub Actions, Workload Identity Federation, Artifact Registry, Cloud Run |
 
-Application data uses PostgreSQL directly; Firebase Auth, Firestore and SQL Connect are not part of the current application request path. Legacy cloud resources and optional provider code are documented separately in the [provider/Firebase audit](docs/audits/ai-firebase-2026-10-19.md).
-
-Optional Vertex CV-vector retrieval remains implemented but is **off in current production**. Lumi memory embeddings follow the selected Gemini provider. The presence of an alternative provider's model variable does not mean multiple providers run in parallel. See [current AI configuration](docs/ai-provider.md).
+Application data uses PostgreSQL directly. Gemini API credentials stay server-side, and Lumi memory embeddings use the selected Gemini provider. See [current AI configuration](docs/ai-provider.md).
 
 ## Run locally
 
@@ -95,16 +96,16 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 ```
 
-Edit `apps/api/.env` and set `GEMINI_API_KEY`. Keep `CHAT_PROVIDER=gemini`. Set `GEMINI_MODEL` to a model available to your key; the example file records the deployed configuration, not a universal availability guarantee. AI Studio access does not imply free billing.
+Edit `apps/api/.env` and set `GEMINI_API_KEY`. Keep `CHAT_PROVIDER=gemini`. CV extraction defaults to Gemini 4 Hydrogen (`GEMINI_CV_MODEL`), plans default to Gemini 3.5 Flash-Lite (`GEMINI_PLAN_MODEL`), and other generation uses `GEMINI_MODEL` (Gemini 3.8 Flash by default). Check model access for your key in Google AI Studio.
 
 Local defaults:
 
-| Setting            | Value                                                         |
-| ------------------ | ------------------------------------------------------------- |
-| API `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/voxian`        |
-| API `WEB_ORIGIN`   | `http://localhost:3000`                                       |
-| Web `API_BASE_URL` | `http://127.0.0.1:8080`                                       |
-| `CV_VECTOR_MODE`   | `off`; no Vertex credentials are needed for the default setup |
+| Setting            | Value                                                  |
+| ------------------ | ------------------------------------------------------ |
+| API `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5433/voxian` |
+| API `WEB_ORIGIN`   | `http://localhost:3000`                                |
+| Web `API_BASE_URL` | `http://127.0.0.1:8080`                                |
+| `CV_VECTOR_MODE`   | `off` for the default setup                            |
 
 Keep provider and database credentials server-side. Do not put secrets in `NEXT_PUBLIC_*` variables or commit `.env` files. The sample PostgreSQL credentials are for the local development container.
 

@@ -1,6 +1,6 @@
 # Voxian Shift architecture
 
-Infrastructure and storage audit: **18 October 2026, Asia/Kuala_Lumpur**. AI provider and deployed image references refreshed from live Cloud Run on **19 October 2026**; see [current AI configuration](docs/ai-provider.md). Database and billing observations retain their original audit dates. This describes the deployed MVP, including its limitations. Resource names and observed settings are a dated snapshot, not an infrastructure provisioning specification.
+Infrastructure and storage audit: **18 October 2026, Asia/Kuala_Lumpur**. Deployment observations retain their original audit dates. Section 12 describes the repository's model routing for the next release. See the [AI configuration reference](docs/ai-provider.md) for model defaults and the dated Cloud Run snapshot.
 
 ## 1. What the app does
 
@@ -41,12 +41,14 @@ flowchart LR
   API -->|pg TCP localhost:5433| PG[(Docker PostgreSQL 18)]
   PG --- Volume[Named pgdata volume]
   API --> Data[Versioned JSON datasets]
-  API -->|Default configured provider: API key| AI[Gemini API / Google AI Studio]
+  API -->|CV extraction| CV[Gemini 4 Hydrogen]
+  API -->|Plan generation| Plan[Gemini 3.5 Flash-Lite]
+  API -->|Other AI generation| AI[Gemini 3.8 Flash by default]
 ```
 
 Only PostgreSQL runs in Docker during the normal local workflow. Web and API run as host Node processes. Docker publishes host port `5433` to database container port `5432`; `DATABASE_URL` used by the host API must use `5433`.
 
-### Production
+### Cloud Run deployment topology
 
 ```mermaid
 flowchart LR
@@ -56,10 +58,13 @@ flowchart LR
   Secrets[Secret Manager] -->|DATABASE_URL and configured API secrets| API
   Secrets -->|GEMINI_API_KEY| API
   API -->|API key: current provider| Gemini[Gemini API / Google AI Studio]
+  Gemini -->|CV extraction| CV[Gemini 4 Hydrogen]
+  Gemini -->|Plan generation| Plan[Gemini 3.5 Flash-Lite]
+  Gemini -->|Other AI generation| Other[Gemini 3.8 Flash by default]
   Data[JSON datasets in API image] --> API
 ```
 
-Browsers receive no PostgreSQL credentials or server AI keys.
+Browsers receive no PostgreSQL credentials or server AI keys. The model routes shown apply when this repository version is deployed.
 
 ### Observed deployment snapshot
 
@@ -359,10 +364,18 @@ The [API Dockerfile](apps/api/Dockerfile) installs production dependencies and r
 | `CHAT_PROVIDER` | Credentials                                                           | Model selection                                 |
 | --------------- | --------------------------------------------------------------------- | ----------------------------------------------- |
 | `rootsys`       | Server-side `ROOTSYS_API_KEY`                                         | `ROOTSYS_MODEL`; code default `glm-5.3-flashx`  |
-| `gemini`        | Server-side `GEMINI_API_KEY`                                          | `GEMINI_MODEL`; code default `gemini-3.8-flash` |
+| `gemini`        | Server-side `GEMINI_API_KEY`                                          | Task-specific defaults and overrides below      |
 | `vertex`        | Application Default Credentials; runtime service account on Cloud Run | `VERTEX_MODEL`; code default `gemini-2.5-flash` |
 
-These are implementation defaults, not a guarantee of provider/model availability. Production selects Gemini Developer API (`gemini`), verified 19 October 2026. `VERTEX_MODEL` remains configured but is inactive while `CHAT_PROVIDER=gemini`; it is not a second model used in parallel. Billing tier and model availability are not inferred from these environment variables. [ai-provider.sh](scripts/ai-provider.sh) can switch production between Gemini and Vertex and changes service configuration/IAM; it is an operational mutation, not required for normal local development.
+When `CHAT_PROVIDER=gemini`, each generation request uses one model through the Gemini Developer API:
+
+| Workload                                                  | Default model         | Override            |
+| --------------------------------------------------------- | --------------------- | ------------------- |
+| CV extraction, including scanned PDFs                     | Gemini 4 Hydrogen     | `GEMINI_CV_MODEL`   |
+| Learning plan generation                                  | Gemini 3.5 Flash-Lite | `GEMINI_PLAN_MODEL` |
+| Navigator, onboarding chat, Lumi and catalogue assistance | Gemini 3.8 Flash      | `GEMINI_MODEL`      |
+
+Gemini 3 and 4 use low thinking in the shared transport. CV extraction produces career evidence for user review. Plan generation uses reviewed evidence and a schedule built by code. Each endpoint validates its output before returning it. Lumi embeddings use a separate embedding model. Vertex and Rootsys each use their own configured model for all workloads. [Provider configuration](docs/ai-provider.md)
 
 Gemini (AI Studio and Vertex) rejects complex response schemas with a bare `400 INVALID_ARGUMENT`: enums with more than about four values and large `maxItems` on nested object arrays. `geminiSchema` in [llm.ts](apps/api/src/llm.ts) strips enums over four values and `maxItems` over five from the wire schema; each caller's zod parse still enforces them. Before this fix the Navigator schema always failed on Gemini, so production silently fell back to one generic course per path. `402` (AI Studio prepaid credits depleted) and `429` map to `ProviderQuotaError`; plan generation reports it as a 503 quota message.
 

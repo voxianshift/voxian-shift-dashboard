@@ -4,6 +4,7 @@ import { planScheduleSchema, weeklyDayMinutes, type PlanScheduleInput } from "@v
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CalendarCheck, Loader2 } from "lucide-react"
+import { toast } from "sonner"
 import { ProfileSheet } from "@/components/profile-sheet"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -169,10 +170,13 @@ export function CommitDirectionDialog({
       onOpenChange(false)
       if (onSaved) onSaved(commitment)
       else router.push("/progress")
+      if (initial) toast.success("Schedule updated")
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : "Your plan could not be saved. Try again.",
-      )
+      if (generation.current !== attempt) return
+      const message =
+        failure instanceof Error ? failure.message : "Your plan could not be saved. Try again."
+      setError(message)
+      if (initial) toast.error("Schedule update failed", { description: message })
     } finally {
       setBusy(false)
     }
@@ -268,7 +272,7 @@ export function CommitDirectionDialog({
           />
           <section
             aria-label="Your weekly schedule"
-            className="rounded-xl border border-border bg-background p-4 text-[14px]"
+            className="rounded-xl border border-border bg-muted/40 p-4 text-[14px] dark:bg-background"
           >
             <p className="font-medium">Your weekly slots</p>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px]">
@@ -290,7 +294,7 @@ export function CommitDirectionDialog({
                 return (
                   <li
                     key={day}
-                    className={`rounded-lg border p-3 ${daySlots.length ? "border-brand/60 bg-card text-foreground ring-1 ring-brand/20" : "border-border bg-muted/40 text-muted-foreground"}`}
+                    className={`rounded-lg border bg-card p-3 ${daySlots.length ? "border-brand/60 text-foreground ring-1 ring-brand/20" : "border-border text-muted-foreground"}`}
                   >
                     <p className="font-medium">{dayNames[day]}</p>
                     {daySlots.length ? (

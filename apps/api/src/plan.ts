@@ -61,7 +61,6 @@ Every task and milestone has doneWhen: one checkable result the learner can see 
 Use only supplied resource IDs. Attach the best-fitting supplied resource to most tasks and milestones, matching the phase (learning modules early, practice and portfolio resources later); omit resourceId entirely only when none fits, never null or an empty string. No URLs or new course names. Follow the selected strategy: Pivot starts with validating adjacent work, Create with mapping governance, ethics or oversight needs in the field, Hybrid with retaining human responsibilities in the same field, Automate with operating or configuring AI replacing current tasks. Do not assert a person has high automation risk, low transferability or a lower-exposure destination without supporting evidence. Hybrid is not a literal measured 50/50 split.
 Role guidance: pathway.destinations hold the target role's dayToDay activities, humanEdge, key skills and learningResources; the role's learning resources are supplied as role-N resource IDs. Distribute them across the weeks in order: foundation tasks build the key skills with role learning resources (free before paid), intermediate and advanced weeks practise each dayToDay activity on synthetic samples, and leadership weeks combine them into a deliverable that shows the humanEdge. Prefer a fitting role-N resource over a generic one, cite each role resource at least once when the schedule has room, and never imply a paid resource is required.`
 
-class ResourceCoverageError extends Error {}
 function exactIds(items: { id: string }[], expected: readonly string[]) {
   if (
     items.length !== expected.length ||
@@ -101,7 +100,7 @@ export function registerPlan(app: FastifyInstance, catalogue?: OccupationCatalog
       return reply.code(400).send({ error: "Short sessions must be 45 minutes or less." })
     if (!catalogue)
       return reply.code(503).send({ error: "Occupation data is unavailable. Try again." })
-    const config = chatConfig()
+    const config = chatConfig("plan")
     if (!config?.apiKey)
       return reply.code(503).send({ error: "Plan generation is not configured." })
     let stage = "occupation"
@@ -261,16 +260,6 @@ export function registerPlan(app: FastifyInstance, catalogue?: OccupationCatalog
               .map((milestone) => milestone.id),
           )
           exactIds(draft.goals, ["day-30", "day-60", "day-90"])
-          const picks = [...draft.tasks, ...draft.milestones]
-          // Soft check: one repair attempt for thin resource coverage, then accept the plan.
-          if (
-            !attempt &&
-            pickIds.length &&
-            picks.filter((item) => item.resourceId).length < picks.length * 0.6
-          )
-            throw new ResourceCoverageError(
-              "Attach a supplied resourceId to at least 60% of tasks and milestones; omit it only where none fits.",
-            )
           break
         } catch (error) {
           draft = undefined
@@ -284,9 +273,7 @@ export function registerPlan(app: FastifyInstance, catalogue?: OccupationCatalog
                       `${issue.path.join(".")}: ${issue.code}${"maximum" in issue ? ` (max ${issue.maximum} characters, shorten it)` : ""}`,
                   )
                   .join("; ")
-              : error instanceof ResourceCoverageError
-                ? error.message
-                : "Output must cover exactly the supplied IDs, each once."
+              : "Output must cover exactly the supplied IDs, each once."
           repair = `\nRepair the previous schema/coverage failure: ${feedback}. Return phases as an object with exactly four keys: foundation, intermediate, advanced, leadership. Return the supplied active task/milestone IDs and three goal IDs. No extra phases, no duplicate or omitted IDs. Omit optional resourceId when no supplied resource fits.`
         }
       }

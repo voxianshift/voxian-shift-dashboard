@@ -24,6 +24,8 @@ A plan has contractVersion 3, a unique plan ID, revision 1, profileRevision (has
 
 Shared validation checks exact coverage, unique IDs, phase boundaries, date arithmetic, rest-day rules, session splits, milestone minutes and goal dates. Provider output must match exactly the supplied active task/milestone IDs and use only the supplied reviewed resources. Missing, duplicate or invented items trigger at most one schema-repair request with safe validation feedback, within a shared 60-second generation deadline. Both calls count toward the existing quota. Provider/network/auth failures are not automatically retried. If repair fails, generation returns an error without saving a plan. Client response validation uses the same schedule validator.
 
+Resource coverage is a prompt preference, not a reason to regenerate an otherwise valid plan. When the Gemini Developer API is selected, plans default to Gemini 3.5 Flash-Lite with an optional `GEMINI_PLAN_MODEL` override. Gemini 3 and 4 requests use `thinkingLevel: "low"`; Gemini 2.5 retains the existing zero thinking budget. The web rewrite allows 70 seconds so the API's 60-second deadline can finish and return its result.
+
 Local dates are advanced as calendar dates, not 24-hour durations, so leap days and DST transitions do not move the plan's dates. Time-zone metadata determines today's date for validated plans. Existing calendar exports retain their floating-clock behavior; cross-zone calendar export is follow-up integration work, not a claim of this API.
 
 ## Compatibility and boundaries

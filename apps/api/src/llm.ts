@@ -3,7 +3,7 @@ import { applicationDefault } from "firebase-admin/app"
 
 export type ChatConfig = { provider: string; label: string; apiKey?: string; model: string }
 
-export function chatConfig(): ChatConfig | null {
+export function chatConfig(task?: "cv" | "plan"): ChatConfig | null {
   const provider = process.env.CHAT_PROVIDER || "rootsys"
   if (provider === "rootsys")
     return {
@@ -20,13 +20,17 @@ export function chatConfig(): ChatConfig | null {
       apiKey: "adc",
       model: process.env.VERTEX_MODEL || "gemini-2.5-flash",
     }
-  if (provider === "gemini")
+  if (provider === "gemini") {
+    let model = process.env.GEMINI_MODEL || "gemini-3.8-flash"
+    if (task === "cv") model = process.env.GEMINI_CV_MODEL || "gemini-4-hydrogen"
+    if (task === "plan") model = process.env.GEMINI_PLAN_MODEL || "gemini-3.5-flash-lite"
     return {
       provider,
       label: "Gemini",
       apiKey: process.env.GEMINI_API_KEY,
-      model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+      model,
     }
+  }
   return null
 }
 
@@ -103,8 +107,10 @@ export async function completeJson(
                   responseMimeType: "application/json",
                   responseJsonSchema: geminiSchema(schema),
                   maxOutputTokens: maxTokens,
-                  // Structured extraction, not reasoning: thinking would eat the output budget
-                  thinkingConfig: { thinkingBudget: 0 },
+                  // Newer Gemini models use thinking levels instead of token budgets.
+                  thinkingConfig: /^gemini-[34]/.test(config.model)
+                    ? { thinkingLevel: "low" }
+                    : { thinkingBudget: 0 },
                 },
               }
             : {
@@ -156,9 +162,10 @@ export async function completeJson(
     if (
       response.status === 402 ||
       response.status === 429 ||
+      response.status === 503 ||
       providerError.data?.error?.status === "RESOURCE_EXHAUSTED"
     )
-      throw new ProviderQuotaError(`${config.label} quota exceeded or rate limited`)
+      throw new ProviderQuotaError(`${config.label} quota exceeded, rate limited or busy`)
     throw new Error(
       `AI provider unavailable (${response.status} ${providerError.data?.error.status ?? ""}): ${providerError.data?.error.message?.slice(0, 200) ?? ""}`,
     )

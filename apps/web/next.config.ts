@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
+    // AI generation has a 60-second deadline; leave time for proxy and API overhead.
+    proxyTimeout: 70_000,
     // Dashboard pages are gated on client-side profile state and can't prerender, so only
     // validate segments that opt in with `export const instant`.
     instantInsights: { validationLevel: "manual-warning" },

@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { AlertTriangle, Check, Lock } from "lucide-react"
+import { toast } from "sonner"
 import { useCareerProfile } from "@/components/career-profile-provider"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   commitmentChanged,
   countdown,
@@ -34,6 +36,7 @@ export function SidebarTracker({
   const [now, setNow] = useState<Date | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
+  const [progressTooltipOpen, setProgressTooltipOpen] = useState(false)
   useEffect(() => {
     let active = true
     const reload = () =>
@@ -77,6 +80,8 @@ export function SidebarTracker({
     setError(false)
     try {
       await saveCommitment(next)
+      setSaved(next)
+      toast.success(next.completed.includes(session.today) ? "Session logged" : "Attendance undone")
     } catch {
       setError(true)
     } finally {
@@ -88,31 +93,41 @@ export function SidebarTracker({
   if (collapsed)
     return (
       <div className="flex flex-col items-center gap-2">
-        <Link
-          href="/progress"
-          aria-label={`${phaseLabel}: ${phase?.done ?? 0} of ${phase?.total ?? 0} sessions`}
-          title={`${phaseLabel} · ${phase?.done ?? 0}/${phase?.total ?? 0}${timing ? ` · ${timing}` : ""}`}
-          className="relative grid size-9 place-items-center"
-        >
-          <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
-            <circle cx="18" cy="18" r="15" fill="none" strokeWidth="3" className="stroke-muted" />
-            <circle
-              cx="18"
-              cy="18"
-              r="15"
-              fill="none"
-              strokeWidth="3"
-              strokeLinecap="round"
-              pathLength={100}
-              strokeDasharray={`${percent} 100`}
-              className="stroke-foreground"
-            />
-          </svg>
-          <span className="font-mono text-[10px]">{percent}%</span>
-          {session.missed.length > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-destructive" />
-          )}
-        </Link>
+        <Tooltip open={progressTooltipOpen} onOpenChange={setProgressTooltipOpen}>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label={`${phaseLabel} progress`}
+              className="relative grid size-9 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+              onClick={(event) => {
+                event.preventDefault()
+                setProgressTooltipOpen(true)
+              }}
+            >
+              <TrackerGauge percent={percent} compact />
+              {session.missed.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-destructive" />
+              )}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent
+            side="right"
+            sideOffset={12}
+            showArrow={false}
+            className="border border-border text-[13px]"
+          >
+            <div>
+              <p className="font-medium">
+                {phaseLabel}
+                {phase ? ` · ${phase.title}` : ""}
+              </p>
+              <p>
+                {phase?.done ?? 0} of {phase?.total ?? 0} sessions logged · {percent}%
+              </p>
+              {timing && <p>{timing}</p>}
+            </div>
+          </TooltipContent>
+        </Tooltip>
         <Button
           size="icon"
           variant={session.todayDay?.done ? "outline" : "default"}
@@ -141,7 +156,7 @@ export function SidebarTracker({
         aria-label={`${phaseLabel} sessions logged`}
         className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
       >
-        <div className="h-full rounded-full bg-foreground" style={{ width: `${percent}%` }} />
+        <TrackerGauge percent={percent} />
       </div>
       <p className="mt-1.5 font-mono text-[12px] text-muted-foreground">
         {phase?.done ?? 0}/{phase?.total ?? 0} sessions
@@ -180,5 +195,61 @@ export function SidebarTracker({
         </p>
       )}
     </section>
+  )
+}
+
+function TrackerGauge({ percent, compact = false }: { percent: number; compact?: boolean }) {
+  const [value, setValue] = useState(0)
+  const current = useRef(0)
+
+  useEffect(() => {
+    const from = current.current
+    if (from === percent) return
+
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+    let start: number | undefined
+    let frame = requestAnimationFrame(tick)
+
+    function tick(time: number) {
+      start ??= time
+      const progress = motion.matches ? 1 : Math.min(1, (time - start) / 850)
+      current.current = progress === 1 ? percent : from + (percent - from) * progress
+      setValue(current.current)
+      if (progress < 1) frame = requestAnimationFrame(tick)
+    }
+
+    return () => cancelAnimationFrame(frame)
+  }, [percent])
+
+  if (!compact)
+    return (
+      <div
+        aria-hidden="true"
+        className="h-full rounded-full bg-foreground"
+        style={{ width: `${value}%` }}
+      />
+    )
+
+  return (
+    <>
+      <svg aria-hidden="true" viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
+        <circle cx="18" cy="18" r="15" fill="none" strokeWidth="3" className="stroke-muted" />
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          fill="none"
+          strokeWidth="3"
+          strokeLinecap="round"
+          pathLength={100}
+          strokeDasharray={`${value} 100`}
+          opacity={value === 0 ? 0 : 1}
+          className="stroke-foreground"
+        />
+      </svg>
+      <span aria-hidden="true" className="font-mono text-[10px]">
+        {Math.round(value)}%
+      </span>
+    </>
   )
 }

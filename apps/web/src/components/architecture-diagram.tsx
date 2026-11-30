@@ -67,8 +67,13 @@ const tiers: Tier[] = [
     color: "var(--warning)",
     nodes: [
       {
-        title: "Gemini 3.8 Flash · AI Studio",
-        lines: ["Gemini Developer API", "Server-side key in Secret Manager"],
+        title: "Gemini Developer API",
+        lines: [
+          "4 Hydrogen · CV extraction",
+          "3.5 Flash-Lite · learning plans",
+          "3.8 Flash · Navigator and chat",
+          "Server-side key in Secret Manager",
+        ],
         step: 4,
       },
       {
@@ -80,7 +85,7 @@ const tiers: Tier[] = [
         lines: [
           "Courses from a reviewed catalogue",
           "Every task has a done-when check",
-          "Invented modules are dropped",
+          "Unapproved course IDs are rejected",
         ],
       },
     ],
@@ -111,7 +116,7 @@ const flow = [
   "The browser calls same-origin /api routes; no API keys ever reach the client.",
   "voxian-web proxies each call to voxian-api on Cloud Run.",
   "The API rate-limits, screens bots and validates input, then reads occupations, tasks and saved roles.",
-  "Gemini drafts chat replies, directions and plans as schema-checked JSON grounded in that data; each plan task gets a reviewed course and a done-when check.",
+  "The API routes CV extraction, plan generation and chat to their configured Gemini models. It validates structured responses before use.",
   "Exposure scores come only from the deterministic engine; the AI never sets a score.",
 ]
 

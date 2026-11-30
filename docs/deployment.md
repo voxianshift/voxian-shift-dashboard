@@ -4,7 +4,7 @@ See [the audited architecture](../ARCHITECTURE.md) for local setup, storage owne
 
 ## AI and image snapshot — 19 October 2026
 
-Live images are tagged `85afce23b6434042750a1d2735dbaf3293af591f`: web revision `voxian-web-00043-5nw`, API revision `voxian-api-00050-bcw`. Current AI provider is `CHAT_PROVIDER=gemini`, using `GEMINI_MODEL=gemini-3.8-flash` through Gemini Developer API (Google AI Studio credentials). `VERTEX_MODEL=gemini-2.5-flash` is configured but inactive. `CV_VECTOR_MODE` is unset, so optional Vertex CV-vector retrieval is off. See [AI provider reference](ai-provider.md). These observations verify configuration, not successful model responses or billing entitlement.
+Images observed on 19 October had tag `85afce23b6434042750a1d2735dbaf3293af591f`, with web revision `voxian-web-00043-5nw` and API revision `voxian-api-00050-bcw`. That API revision used `CHAT_PROVIDER=gemini` and a single model, `GEMINI_MODEL=gemini-3.8-flash`. `VERTEX_MODEL=gemini-2.5-flash` was inactive and `CV_VECTOR_MODE` was unset. See the [AI provider reference](ai-provider.md).
 
 Earlier infrastructure audit recorded migrations 001–005, direct `pg` access to Cloud SQL PostgreSQL 18 and disabled automated backups. Those database details were not re-audited on 19 October.
 
@@ -15,6 +15,10 @@ Trial provisioning is recorded in the repository and instance metadata, but acti
 ## Pipeline and historical setup
 
 Pushing to `main` deploys both Cloud Run services through `.github/workflows/deploy.yml`. Apply reviewed SQL migrations before releasing code that requires them. The workflow does not run migrations. The setup commands below record earlier provisioning; inspect current configuration before reapplying them. `gcloud run deploy --image` keeps existing env vars, secrets and Cloud SQL connections, so this is a one-time setup.
+
+The new API image routes CV extraction to Gemini 4 Hydrogen and plan generation to Gemini 3.5 Flash-Lite by default. Existing `GEMINI_MODEL` settings still control Navigator, onboarding chat, Lumi and catalogue assistance. Set `GEMINI_CV_MODEL` or `GEMINI_PLAN_MODEL` only to override a workload. After release, smoke-test a synthetic scanned CV and generate a plan using a demo profile. See the [model routing table](ai-provider.md).
+
+For [missing role emails](onboarding.md#requests-for-missing-roles), apply migrations 007 and 008 before release. Bind `RESEND_API_KEY` on `voxian-api` from Secret Manager. Set `RESEND_FROM_EMAIL` to `onboarding@resend.dev` and `ROLE_REQUEST_TEAM_EMAIL` to the email on your Resend account for the demo. A sender on a verified domain enables confirmations to other addresses.
 
 Project `voxian-shift-app`, region `asia-southeast1`, Cloud SQL instance `voxian-db` (Postgres 18, recorded Cloud SQL trial provisioning; current trial entitlement is unverified). Changes to instance configuration can affect trial eligibility; review current terms before changing size, IP configuration or replicas.
 

@@ -13,7 +13,7 @@ import {
 import { useCareerProfile } from "@/components/career-profile-provider"
 import { Button } from "@/components/ui/button"
 import { PanelHeading } from "@/components/radar-panel"
-import { editorialPage, eyebrow } from "@/lib/styles"
+import { eyebrow } from "@/lib/styles"
 import { cn } from "@/lib/utils"
 
 const scenarios = [
@@ -84,8 +84,8 @@ export default function InsightsPage() {
   const scenario = scenarios[selected]!
   const role = profile.occupationNames[profile.primaryOccupation] || profile.currentWork
   return (
-    <div className="bg-background text-foreground min-h-[calc(100dvh-48px)]">
-      <div className={editorialPage}>
+    <div className="@container/curve min-w-0 bg-background text-foreground min-h-[calc(100dvh-48px)]">
+      <div className="mx-auto max-w-[1200px] px-5 pb-10 @min-[850px]/curve:px-10">
         <PanelHeading kicker="02 / THE CURVE" title="Three possible futures">
           Select a curve to explore your next move.
         </PanelHeading>
@@ -101,7 +101,7 @@ export default function InsightsPage() {
             Your Meter <ArrowUpRight className="size-4" />
           </Link>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-6 max-[1000px]:grid-cols-1">
+        <div className="grid grid-cols-1 gap-6 @min-[960px]/curve:grid-cols-[minmax(0,1fr)_280px]">
           <section
             className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card/60"
             aria-labelledby="curve-title"
@@ -135,7 +135,7 @@ export default function InsightsPage() {
                 viewBox="0 0 910 320"
                 role="group"
                 aria-label={`${scenario.label} scenario to ${horizon}. Conceptual change in work, not a measured forecast or probability.`}
-                className="w-full min-w-[580px] overflow-visible"
+                className="w-full overflow-visible"
               >
                 <defs>
                   <pattern id="curve-dots" width="24" height="24" patternUnits="userSpaceOnUse">
@@ -286,7 +286,7 @@ export default function InsightsPage() {
           </aside>
         </div>
         <section
-          className="mt-6 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-8 rounded-2xl border border-border bg-card/40 p-7 max-[700px]:grid-cols-1 max-[700px]:p-5"
+          className="mt-6 grid grid-cols-1 gap-8 rounded-2xl border border-border bg-card/40 p-5 @min-[760px]/curve:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @min-[760px]/curve:p-7"
           aria-live="polite"
         >
           <div>
@@ -330,7 +330,7 @@ export default function InsightsPage() {
             <ChartNoAxesCombined className="size-5 text-brand-deep" />
             <h2 className="text-[23px] tracking-[-0.5px]">Sources</h2>
           </div>
-          <div className="grid grid-cols-2 gap-5 max-[700px]:grid-cols-1">
+          <div className="grid grid-cols-1 gap-5 @min-[700px]/curve:grid-cols-2">
             {evidence.map((item) => (
               <a
                 key={item.date}

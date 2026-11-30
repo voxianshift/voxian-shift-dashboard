@@ -14,6 +14,7 @@ import {
   Flame,
   Pencil,
 } from "lucide-react"
+import { toast } from "sonner"
 import { AttendanceBadge } from "@/components/attendance-badge"
 import { Button } from "@/components/ui/button"
 import { PanelHeading } from "@/components/radar-panel"
@@ -139,6 +140,7 @@ function Progress({
     try {
       await saveCommitment(next)
       onChange(next)
+      toast.success(next.completed.includes(date) ? "Session logged" : "Attendance undone")
     } catch {
       setSaveError("Session couldn’t be saved. Try logging it again.")
     } finally {
@@ -148,8 +150,8 @@ function Progress({
   const label = (value: string, options: readonly { value: string; label: string }[]) =>
     options.find((option) => option.value === value)?.label ?? value
   return (
-    <div className="bg-background text-foreground min-h-[calc(100dvh-48px)]">
-      <div className={editorialPage}>
+    <div className="@container/tracker min-h-[calc(100dvh-48px)] min-w-0 bg-background text-foreground">
+      <div className="mx-auto max-w-[1200px] px-5 pb-10 @min-[850px]/tracker:px-10">
         <PanelHeading kicker="04 / THE TRACKER" title="Show up for your next move.">
           Small, regular sessions add up. Log each one to keep your streak going.
         </PanelHeading>
@@ -257,17 +259,7 @@ function Progress({
             {saveError}
           </p>
         )}
-        <Suspense>
-          <PlanBoard
-            commitment={commitment}
-            today={today}
-            saving={saving}
-            logLocked={logLocked}
-            onToggle={toggle}
-          />
-        </Suspense>
-
-        <div className="mt-4 grid grid-cols-[auto_1fr] gap-4 max-[900px]:grid-cols-1">
+        <div className="mt-4 grid grid-cols-1 gap-4 @min-[850px]/tracker:grid-cols-2">
           <section
             aria-labelledby="activity-title"
             className="min-w-0 rounded-2xl border border-border bg-card/60 p-5"
@@ -278,7 +270,7 @@ function Progress({
             <p className="mt-0.5 text-[13px] text-muted-foreground">
               Select a scheduled day to mark attendance or undo it.
             </p>
-            <fieldset disabled={saving}>
+            <fieldset disabled={saving} className="min-w-0">
               <Heatmap days={days} today={today} onToggle={toggle} />
             </fieldset>
             <Legend />
@@ -318,6 +310,7 @@ function Progress({
             <Button
               variant="outline"
               size="sm"
+              className="h-auto min-h-7 py-1 whitespace-normal"
               onClick={() => {
                 const url = URL.createObjectURL(
                   new Blob([calendarIcs(commitment)], { type: "text/calendar" }),
@@ -341,7 +334,7 @@ function Progress({
             Repeating reminders until your plan ends, with an alert 15 minutes before each session.
             The calendar file opens in Apple Calendar, Outlook and most phone calendars.
           </p>
-          <ul className="mt-3 grid grid-cols-2 gap-2 max-[700px]:grid-cols-1">
+          <ul className="mt-3 grid grid-cols-1 gap-2 @min-[700px]/tracker:grid-cols-2">
             {slots.map((slot) => (
               <li
                 key={`${slot.day}-${slot.start}`}
@@ -357,6 +350,15 @@ function Progress({
             ))}
           </ul>
         </section>
+        <Suspense>
+          <PlanBoard
+            commitment={commitment}
+            today={today}
+            saving={saving}
+            logLocked={logLocked}
+            onToggle={toggle}
+          />
+        </Suspense>
         <PlanSheet
           open={planOpen}
           onOpenChange={setPlanOpen}
@@ -448,7 +450,7 @@ function Heatmap({
     `Day ${day.dayNumber}, ${day.date}: ${day.done ? "session logged" : day.slot ? `${day.slot.start} session ${day.date < today ? "missed" : day.date === today ? "today" : "planned"}` : "no session planned"}`
   return (
     <div className="mt-4 overflow-x-auto pb-1">
-      <div className="flex gap-[3px]">
+      <div className="flex w-max gap-[3px]">
         <div className="mr-1 grid grid-rows-7 gap-[3px] text-[10px] leading-[14px] text-muted-foreground">
           {["Mon", "", "Wed", "", "Fri", "", "Sun"].map((name, i) => (
             <span key={i} aria-hidden="true">
