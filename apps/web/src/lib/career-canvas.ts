@@ -4,6 +4,15 @@ import type { CareerPath, CvContext } from "@voxian/shared"
 import { cvAlignment } from "./cv-alignment"
 
 const roleGridColumns = 3
+// Up to this many roles stay in a single column, so every line from the strategy to a role is a
+// clean direct curve (the reviewed data has at most 5 per branch). The three-column grid is only
+// for unusually long lists: in a grid, lines to the far columns have to swing around the cards in
+// front of them, which looked messy.
+const maxSingleColumn = 8
+// Horizontal layout (canvas units): wide gaps so the map fills the screen proportionally.
+const pathX = 700
+const roleX = 1500
+const gridColumnSpacing = 440
 export const cardWidth = 260
 export const cardHeight = 152
 // Desktop zooms out so neighbouring cards stay visible; large screens have room for full size.
@@ -59,7 +68,9 @@ export function buildCareerNodes(
 ): RoleNode[] {
   const rowHeight = 100
   const roleRows = careerPaths.map((path) =>
-    path.roles.length <= 4 ? path.roles.length : Math.ceil(path.roles.length / roleGridColumns),
+    path.roles.length <= maxSingleColumn
+      ? path.roles.length
+      : Math.ceil(path.roles.length / roleGridColumns),
   )
   const branchRows = roleRows.map((rows) => Math.max(3, rows))
   const totalHeight = branchRows.reduce((sum, rows) => sum + rows * rowHeight + 64, 0)
@@ -85,7 +96,7 @@ export function buildCareerNodes(
         {
           id: path.id,
           type: "role",
-          position: { x: 560, y: center - 90 },
+          position: { x: pathX, y: center - 90 },
           width: 260,
           height: 260,
           ariaLabel: `Explore ${path.label} strategy`,
@@ -113,9 +124,13 @@ export function buildCareerNodes(
           id: `${path.id}-role-${i}`,
           type: "role",
           position: {
-            x: 1120 + (path.roles.length <= 4 ? 0 : i % roleGridColumns) * 440,
+            x:
+              roleX +
+              (path.roles.length <= maxSingleColumn ? 0 : i % roleGridColumns) * gridColumnSpacing,
             y:
-              firstRow + (path.roles.length <= 4 ? i : Math.floor(i / roleGridColumns)) * rowHeight,
+              firstRow +
+              (path.roles.length <= maxSingleColumn ? i : Math.floor(i / roleGridColumns)) *
+                rowHeight,
           },
           width: 320,
           height: 64,
