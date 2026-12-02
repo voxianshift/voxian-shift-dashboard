@@ -9,16 +9,20 @@ export function RadarLoader({
   icon?: LucideIcon
   className?: string
 }) {
+  // The pulsing halo grows to twice the circle's size, so the outer box is twice as big (size-40
+  // against size-20) and keeps the halo clear of any text next to it.
   return (
     <div
       data-slot="radar-loader"
       aria-hidden="true"
-      className={cn("relative mx-auto size-20", className)}
+      className={cn("mx-auto grid size-40 place-items-center", className)}
     >
-      <span className="absolute inset-0 animate-ping rounded-full bg-foreground/10 motion-reduce:animate-none" />
-      <span className="absolute inset-2 rounded-full border border-foreground/20" />
-      <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-foreground motion-reduce:animate-none [animation-duration:1.4s]" />
-      <Icon className="absolute inset-0 m-auto size-7" strokeWidth={1.5} />
+      <div className="relative size-20">
+        <span className="absolute inset-0 animate-ping rounded-full bg-foreground/10 motion-reduce:animate-none" />
+        <span className="absolute inset-2 rounded-full border border-foreground/20" />
+        <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-foreground motion-reduce:animate-none [animation-duration:1.4s]" />
+        <Icon className="absolute inset-0 m-auto size-7" strokeWidth={1.5} />
+      </div>
     </div>
   )
 }
@@ -29,7 +33,7 @@ export function PreparingSpace({ className }: { className?: string }) {
     <div
       role="status"
       className={cn(
-        "flex flex-col items-center justify-center gap-9 text-muted-foreground",
+        "flex flex-col items-center justify-center gap-4 text-muted-foreground",
         className,
       )}
     >
