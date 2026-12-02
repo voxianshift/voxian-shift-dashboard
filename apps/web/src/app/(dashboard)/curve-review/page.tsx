@@ -39,9 +39,10 @@ export default function CurveReviewPage() {
         className="mb-6 rounded-xl border border-amber-600/40 bg-amber-500/10 px-5 py-4 text-[14px] leading-relaxed"
         role="note"
       >
-        Mockup for review. Approving here does not change the Curve yet. The facts on each card come
-        from search summaries, so open every link and tick &ldquo;I checked the link&rdquo; before
-        you can approve. Trust weights are design values.
+        Mockup for review. Approving here does not change the Curve yet. Facts on a card were read
+        from the page on 2 Dec 2026 where it says &ldquo;Page read: yes&rdquo;. Still open every
+        link and tick &ldquo;I checked the link&rdquo; before you can approve. Trust weights are
+        design values.
       </p>
 
       <section aria-label="Evidence per job" className="mb-8">
@@ -99,6 +100,14 @@ export default function CurveReviewPage() {
 
               <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">
                 {item.summary}
+              </p>
+              <p className="mt-1 text-[12px] text-muted-foreground">
+                Page read:{" "}
+                {item.pageRead === "yes"
+                  ? "yes"
+                  : item.pageRead === "preprint"
+                    ? "preprint only"
+                    : "no, blocked"}
               </p>
               {item.caution && (
                 <p className="mt-2 text-[13px] leading-relaxed text-amber-700 dark:text-amber-400">

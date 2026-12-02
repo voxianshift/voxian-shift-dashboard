@@ -63,7 +63,7 @@ test("a more trusted source weighs more than an unknown article", () => {
   expect(TRUST_TIERS.consultancy.weight).toBeGreaterThan(TRUST_TIERS.vendor.weight)
   expect(TRUST_TIERS.vendor.weight).toBeGreaterThan(TRUST_TIERS.media.weight)
   const journal = EVIDENCE.find((item) => item.id === "fang-2026")!
-  const news = EVIDENCE.find((item) => item.id === "jakarta-post-2025-04-17")!
+  const news = EVIDENCE.find((item) => item.id === "jakarta-post-2025-04-16")!
   expect(effectiveWeight(journal)).toBeGreaterThan(effectiveWeight(news))
 })
 
@@ -72,7 +72,7 @@ test("only approved adoption evidence counts, and commentary or exposure studies
   expect(evidenceForRole("sales", none).state).toBe("none")
 
   const onlyNonCounting: Record<string, ReviewStatus> = {
-    "jakarta-post-2025-04-17": "approved",
+    "jakarta-post-2025-04-16": "approved",
     "ilo-wp140": "approved",
   }
   expect(evidenceForRole("sales", onlyNonCounting).state).toBe("none")
@@ -106,4 +106,6 @@ test("the review screen shows trust weights, links and jobs, and starts with not
   expect(html).toContain("Sales rep")
   expect(html).toContain("No approved evidence")
   expect(html).toContain("Approving here does not change the Curve yet")
+  expect(html).toContain("Page read:")
+  expect(html).toContain("no, blocked")
 })

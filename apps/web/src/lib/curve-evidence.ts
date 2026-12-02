@@ -1,6 +1,6 @@
 // Evidence for the Curve review mockup. Nothing here feeds the Curve yet.
-// Facts per article come from search-result summaries, not from reading the page: each one must
-// be opened and checked by a person before it is approved ("checked" in the review screen).
+// Facts per article were read from the page on 2 Dec 2026 where "pageRead" says so. A person still
+// has to open each link and tick "I checked the link" before approving it.
 // Trust weights are design values, marked as such, and are reviewed by a person.
 
 export type TrustTier =
@@ -49,6 +49,8 @@ export type EvidenceItem = {
   summary: string
   /** A caution a reviewer should read before approving. */
   caution?: string
+  /** Whether the page itself was read on 2 Dec 2026, or only a copy or nothing could be opened. */
+  pageRead: "yes" | "preprint" | "no"
 }
 
 export const EVIDENCE: readonly EvidenceItem[] = [
@@ -58,63 +60,67 @@ export const EVIDENCE: readonly EvidenceItem[] = [
       "Generative Artificial Intelligence and Sales Productivity: Field Experiments in Online Retail",
     publisher: "Management Science (INFORMS)",
     href: "https://pubsonline.informs.org/doi/10.1287/mnsc.2026.00623",
-    date: "2026, online",
+    date: "Preprint 14 Oct 2025; journal 2026",
     tier: "peer_reviewed",
     region: "GLOBAL",
     kind: "adoption",
     affects: ["sales", "ecom", "cs"],
     summary:
-      "Seven randomized field experiments on a large cross-border e-commerce platform (Sept 2023 to June 2024). Effects ranged from no detectable impact to 16.3%.",
+      "Randomized field experiments across seven workflows at a cross-border online retail platform (2023 to 2024), with millions of users. Sales effects ranged from no detectable impact to 16.3%, mostly through higher conversion.",
     caution:
-      "It studies customer-facing workflows in online retail, not human sales reps directly.",
+      "The journal page blocks automated access, so this was read from the arXiv preprint; confirm it is published. It studies a retail platform's customer-facing workflows, not human sales reps.",
+    pageRead: "preprint",
   },
   {
     id: "ilo-wp140",
     title: "Generative AI and Jobs: A Refined Global Index of Occupational Exposure",
-    publisher: "International Labour Organization (with NASK)",
+    publisher: "International Labour Organization",
     href: "https://www.ilo.org/publications/generative-ai-and-jobs-refined-global-index-occupational-exposure",
-    date: "May 2025",
+    date: "20 May 2025",
     tier: "intl_org",
     region: "GLOBAL",
     kind: "context",
     affects: "all",
     summary:
-      "The source of every role's μ and σ. About one in four workers hold jobs with some GenAI exposure; most jobs are likely to be transformed, not eliminated.",
+      "Working paper that refines the global measure of occupational exposure to generative AI by combining task-level data, expert input and AI model predictions. It is where each role's μ and σ come from.",
     caution: "Exposure is potential, not adoption, so it never enters the adoption score.",
+    pageRead: "yes",
   },
   {
     id: "salesforce-state-of-sales-2026",
-    title: "State of Sales Report 2026",
+    title: "Salesforce Announces State of Sales Report for 2026",
     publisher: "Salesforce",
     href: "https://www.salesforce.com/news/stories/state-of-sales-report-announcement-2026/",
-    date: "Survey Aug to Sep 2025",
+    date: "3 Feb 2026",
     tier: "vendor",
     region: "GLOBAL",
     kind: "adoption",
     affects: ["sales"],
     summary:
-      "Survey of 4,050 sales professionals: about 87% of sales organisations use some AI and 54% of sellers have used AI agents.",
-    caution: "Published by a vendor that sells AI products; self-reported figures.",
+      "Survey of 4,050 sales professionals: 87% of sales organizations use some form of AI, and 54% of sellers say they have used AI agents, with nearly 9 in 10 planning to by 2027.",
+    caution: "Published by a vendor that sells AI products; the figures are self-reported.",
+    pageRead: "yes",
   },
   {
     id: "salesforce-indonesia-cs",
     title: "AI is Leading the Charge in Indonesia's Customer Service Transformation",
     publisher: "Salesforce Asia Pacific blog",
     href: "https://www.salesforce.com/ap/blog/ai-is-leading-the-charge-in-indonesias-customer-service-transformation/",
-    date: "Date to confirm",
+    date: "23 Oct 2024",
     tier: "vendor",
     region: "ID",
     kind: "adoption",
     affects: ["cs"],
     summary:
-      "Reports 57% of Indonesian organisations fully implementing customer service AI, against a global average of 49%.",
-    caution: "Vendor blog; check the survey behind the figure.",
+      "From Salesforce's State of Service report: 57% of Indonesian organisations are fully implementing customer service AI, against a global average of 49%, and 29% are exploring or experimenting.",
+    caution: "Vendor blog from 2024, so older than the other sources.",
+    pageRead: "yes",
   },
   {
     id: "telkom-sales-study",
     title:
-      "Exploratory study of AI tool adoption in a Telkom Indonesia regional sales unit (exact title to confirm)",
-    publisher: "Atlantis Press (type to confirm)",
+      "Adoption of AI Tools and Its Perceived Impact on Sales Workforce Productivity: A Preliminary Exploratory Study",
+    publisher: "Atlantis Press (author at PT Telkom Indonesia)",
     href: "https://www.atlantis-press.com/article/126026859.pdf",
     date: "Date to confirm",
     tier: "working_paper",
@@ -122,23 +128,27 @@ export const EVIDENCE: readonly EvidenceItem[] = [
     kind: "adoption",
     affects: ["sales"],
     summary:
-      "Looks at AI tool adoption and its perceived effect on sales workforce productivity at one Indonesian company.",
-    caution: "Only the setup was visible when it was found. Read the findings before approving.",
+      "Survey of 12 account managers and officers at one Telkom Indonesia unit. Perceived work efficiency averaged 4.00 out of 5, and perceived impact on revenue and targets 3.35 out of 5.",
+    caution:
+      "Only 12 respondents, written by a Telkom employee about their own unit, and the authors say it is not for statistical generalisation.",
+    pageRead: "yes",
   },
   {
     id: "aws-indonesia-2025",
     title:
-      "New AWS research shows strong AI adoption momentum in Indonesia, with startups outpacing large enterprises",
+      "New AWS Research shows strong AI adoption momentum in Indonesia, with startups outpacing large enterprises in innovation",
     publisher: "Amazon Web Services press release",
     href: "https://press.aboutamazon.com/aws/2025/8/new-aws-research-shows-strong-ai-adoption-momentum-in-indonesia-with-startups-outpacing-large-enterprises-in-innovation",
-    date: "Aug 2025",
+    date: "7 Aug 2025",
     tier: "vendor",
     region: "ID",
     kind: "adoption",
     affects: "all",
     summary:
-      "Finds most Indonesian businesses are not yet using AI's most advanced uses, with a skills gap named as the main barrier.",
-    caution: "Company press release; general business evidence, not about one job.",
+      "AI adoption among Indonesian businesses grew 47% year on year. Only 21% of AI-adopting large enterprises use AI to create new products or services, against 34% of startups, and 57% name a lack of digital skills as the main barrier.",
+    caution:
+      "Company press release for a survey it commissioned (1,000 business leaders); general business evidence, not about one job.",
+    pageRead: "yes",
   },
   {
     id: "pwc-hopes-fears-2025-id",
@@ -151,20 +161,24 @@ export const EVIDENCE: readonly EvidenceItem[] = [
     kind: "adoption",
     affects: "all",
     summary: "Workforce survey, Indonesia edition. The findings still have to be read at review.",
-    caution: "Only the title was visible when it was found.",
+    caution: "The site blocked automated access, so nothing on this card was read from the page.",
+    pageRead: "no",
   },
   {
-    id: "jakarta-post-2025-04-17",
+    id: "jakarta-post-2025-04-16",
     title: "How Indonesian enterprises can lead and scale AI adoption",
     publisher: "The Jakarta Post",
     href: "https://www.thejakartapost.com/business/2025/04/17/how-indonesian-enterprises-can-lead-and-scale-ai-adoption",
-    date: "17 Apr 2025",
+    date: "16 Apr 2025",
     tier: "media",
     region: "ID",
     kind: "commentary",
     affects: "all",
-    summary: "News-site piece on how enterprises can scale AI adoption.",
-    caution: "Commentary never counts towards the adoption score, whatever its weight.",
+    summary:
+      "Opinion-style piece in the Companies section arguing Indonesia is well placed to benefit from AI and that enterprises should integrate AI agents into daily operations.",
+    caution:
+      "Commentary never counts towards the adoption score, whatever its weight. No sponsored label was found on the page.",
+    pageRead: "yes",
   },
 ]
 
