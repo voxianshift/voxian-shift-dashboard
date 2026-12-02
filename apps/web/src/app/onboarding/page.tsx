@@ -10,6 +10,7 @@ import { Logo } from "@/components/logo"
 import { occupationSearchSchema, type OccupationMatch } from "@voxian/shared"
 import { toast } from "sonner"
 import { useCareerProfile } from "@/components/career-profile-provider"
+import { PreparingSpace } from "@/components/radar-loader"
 import { CvUpload } from "@/components/cv-upload"
 import { ProfileEditor } from "@/components/profile-editor"
 import { OnboardingBaseline } from "@/components/onboarding-baseline"
@@ -59,6 +60,20 @@ export default function OnboardingPage() {
   useEffect(() => {
     heading.current?.focus()
   }, [index])
+  // Next keeps this page's state when you leave it. After a reset the profile is blank again, so
+  // start from the first screen instead of the last one you reached before.
+  const wasComplete = useRef(false)
+  useEffect(() => {
+    if (onboardingComplete) {
+      wasComplete.current = true
+    } else if (wasComplete.current) {
+      wasComplete.current = false
+      setIndex(0)
+      setRoles([])
+      setFileName("")
+      setError("")
+    }
+  }, [onboardingComplete])
 
   async function matchWork() {
     if (matching) return
@@ -113,11 +128,7 @@ export default function OnboardingPage() {
   }
 
   if (!ready || onboardingComplete)
-    return (
-      <p role="status" className="m-auto p-8">
-        Preparing your space…
-      </p>
-    )
+    return <PreparingSpace className="min-h-dvh bg-background p-8" />
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background px-6 py-10 text-foreground sm:py-16">
