@@ -35,10 +35,10 @@ export function DashboardHeader() {
         <Button
           asChild
           size="icon-xs"
-          variant={pathname.startsWith("/curve-review") ? "secondary" : "ghost"}
+          variant={pathname.startsWith("/developer") ? "secondary" : "ghost"}
           className="text-muted-foreground"
         >
-          <Link href="/curve-review" aria-label="Developer dashboard" title="Developer dashboard">
+          <Link href="/developer" aria-label="Developer dashboard" title="Developer dashboard">
             <LayoutDashboard />
           </Link>
         </Button>
