@@ -146,11 +146,23 @@ export default function InsightsPage() {
             </div>
             <div className="overflow-x-auto px-5 pt-6 pb-2">
               <svg
-                viewBox="0 0 800 240"
+                viewBox="0 0 800 252"
                 role="group"
                 aria-label={`${scenario.label} scenario to 2028. Conceptual change in work, not a measured forecast or probability.`}
                 className="w-full overflow-visible"
               >
+                <text
+                  x="12"
+                  y="120"
+                  textAnchor="middle"
+                  transform="rotate(-90 12 120)"
+                  fill="currentColor"
+                  opacity=".6"
+                  fontSize="12"
+                  fontFamily="monospace"
+                >
+                  Task exposure to AI (%)
+                </text>
                 {GRID.map(([y, label]) => (
                   <g key={label}>
                     <line
@@ -264,7 +276,7 @@ export default function InsightsPage() {
                   <text
                     key={label}
                     x={x}
-                    y="225"
+                    y="244"
                     textAnchor="middle"
                     fill={x === 420 ? "#06b6d4" : "currentColor"}
                     opacity={x === 420 ? 1 : 0.6}

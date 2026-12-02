@@ -169,6 +169,8 @@ export default function CurveReviewPage() {
                 <Button
                   size="sm"
                   disabled={!checked[item.id] || current === "approved"}
+                  className="disabled:cursor-not-allowed disabled:opacity-35"
+                  title={checked[item.id] ? undefined : "Open the source and tick the box first"}
                   onClick={() => set(item.id, "approved")}
                 >
                   <Check className="size-3.5" /> Approve
