@@ -201,19 +201,19 @@ infra/             Infrastructure support code
 
 ## Supporting materials and sources
 
-| Material                                 | Location                                                                                                             |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Pitch content                            | [Pitch deck write-up](pitch-deck-writeup.md)                                                                         |
-| Process diagram                          | [Transparent PNG](docs/diagrams/voxian-process-flow-gemini.png)                                                      |
-| Full architecture and persistence        | [ARCHITECTURE.md](ARCHITECTURE.md)                                                                                   |
-| Methodology in the demo                  | [Methodology & Proof](https://shift.voxian.id/resources) — complete onboarding first                                   |
-| Occupation data, scoring and attribution | [Occupation catalogue](docs/occupation-catalogue.md)                                                                 |
-| Navigator library coverage               | [Role library v6](docs/role-library-v6.md)                                                                           |
-| Onboarding                               | [Onboarding implementation](docs/onboarding.md)                                                                      |
-| CV handling and alignment                | [CV processing](docs/contracts/cv-processing.md) · [CV skill alignment](docs/contracts/cv-skill-alignment.md)        |
-| Plan validation                          | [Flight-plan generation contract](docs/contracts/flight-plan-generation.md)                                          |
-| AI provider configuration                | [Current provider reference](docs/ai-provider.md)                                                                    |
-| Production operations                    | [Deployment runbook](docs/deployment.md)                                                                             |
+| Material                                 | Location                                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Pitch content                            | [Pitch deck write-up](pitch-deck-writeup.md)                                                                  |
+| Process diagram                          | [Transparent PNG](docs/diagrams/voxian-process-flow-gemini.png)                                               |
+| Full architecture and persistence        | [ARCHITECTURE.md](ARCHITECTURE.md)                                                                            |
+| Methodology in the demo                  | [Methodology & Proof](https://shift.voxian.id/resources) — complete onboarding first                          |
+| Occupation data, scoring and attribution | [Occupation catalogue](docs/occupation-catalogue.md)                                                          |
+| Navigator library coverage               | [Role library v6](docs/role-library-v6.md)                                                                    |
+| Onboarding                               | [Onboarding implementation](docs/onboarding.md)                                                               |
+| CV handling and alignment                | [CV processing](docs/contracts/cv-processing.md) · [CV skill alignment](docs/contracts/cv-skill-alignment.md) |
+| Plan validation                          | [Flight-plan generation contract](docs/contracts/flight-plan-generation.md)                                   |
+| AI provider configuration                | [Current provider reference](docs/ai-provider.md)                                                             |
+| Production operations                    | [Deployment runbook](docs/deployment.md)                                                                      |
 
 Research inputs include [ILO Working Paper 140](https://www.ilo.org/publications/generative-ai-and-jobs-refined-global-index-occupational-exposure), the [O*NET 31.0 Database](https://www.onetcenter.org/database.html), and the [ESCO–O*NET crosswalk](https://esco.ec.europa.eu/en/use-esco/other-crosswalks). O*NET occupation information is used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); USDOL/ETA does not endorse Voxian's additions. Dataset attribution and modifications are detailed in the catalogue documentation. Dataset licences do not automatically grant a licence to this application's source code.
 
