@@ -49,12 +49,20 @@ test("reference branches use smooth curves with obstacle detours", () => {
   expect(referenceCareerPath(source, target, nodes)).not.toContain("NaN")
 })
 
-test("later-column role uses a smooth arch around intervening pills", () => {
+test("in a long grid, a later-column role uses a smooth arch around intervening pills", () => {
+  // Up to eight roles stay in one column; the grid, and so the arches, start at nine. This test
+  // is about the routing itself, so it uses the closer column spacing the arches were tuned for.
   const paths = navigatorFixture.paths.map((path) => ({
     ...path,
-    roles: Array.from({ length: 5 }, (_, i) => `${path.id} option ${i}`),
+    roles: Array.from({ length: 9 }, (_, i) => `${path.id} option ${i}`),
   }))
-  const nodes = buildCareerNodes(paths, "Present")
+  const nodes = buildCareerNodes(paths, "Present").map((node) =>
+    node.data.kind === "path"
+      ? { ...node, position: { ...node.position, x: 560 } }
+      : node.data.kind === "role"
+        ? { ...node, position: { ...node.position, x: node.position.x - 380 } }
+        : node,
+  )
   const route = referenceCareerPath(
     nodes.find((node) => node.id === "automate")!,
     nodes.find((node) => node.id === "automate-role-1")!,

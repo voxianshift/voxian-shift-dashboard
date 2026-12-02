@@ -57,6 +57,7 @@ test("Curve separates global evidence from conceptual scenarios", () => {
   expect(html).toContain("Software Developers")
   expect(html).toContain("Illustrative scenarios, not measured trends or personal forecasts.")
   expect(html).toContain("not a measured forecast or probability")
+  expect(html).toContain("Task exposure to AI (%)")
   expect(html).toContain("https://www.ilo.org/")
 })
 

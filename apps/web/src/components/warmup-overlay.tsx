@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Check, Compass, Gauge, LoaderCircle, UserRound } from "lucide-react"
 import { useCareerProfile } from "@/components/career-profile-provider"
 import { useNavigator } from "@/components/navigator-provider"
+import { RadarLoader } from "@/components/radar-loader"
 import { prefetchProfileMeter } from "@/hooks/use-isco-meter"
 import { cn } from "@/lib/utils"
 
@@ -80,12 +81,7 @@ export function WarmupOverlay() {
       )}
     >
       <div className="w-full max-w-sm text-center">
-        <div className="relative mx-auto size-20">
-          <span className="absolute inset-0 animate-ping rounded-full bg-foreground/10 motion-reduce:animate-none" />
-          <span className="absolute inset-2 rounded-full border border-foreground/20" />
-          <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-foreground motion-reduce:animate-none [animation-duration:1.4s]" />
-          <CurrentIcon className="absolute inset-0 m-auto size-7" strokeWidth={1.5} />
-        </div>
+        <RadarLoader icon={CurrentIcon} />
         <h2 className="mt-6 text-[22px] tracking-[-0.5px]">
           {shown < steps.length
             ? name

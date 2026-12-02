@@ -152,14 +152,14 @@ test("canvas starting point uses the supplied profile occupation", () => {
   expect(renamed.find((node) => node.id === "start")?.data.title).toBe("Architects")
 })
 
-test("five or more roles use three columns with no overlaps and edges from the strategy", () => {
+test("nine or more roles use three columns with no overlaps and edges from the strategy", () => {
   const path = {
     ...careerPaths[0]!,
-    roles: Array.from({ length: 8 }, (_, index) => `Curated option ${index + 1}`),
+    roles: Array.from({ length: 9 }, (_, index) => `Curated option ${index + 1}`),
   }
   const nodes = buildCareerNodes([path], "Starting occupation")
   const roles = nodes.filter((node) => node.data.kind === "role")
-  expect(roles).toHaveLength(8)
+  expect(roles).toHaveLength(9)
   expect(new Set(roles.map((node) => node.position.x)).size).toBe(3)
   expect(new Set(roles.map((node) => Math.round(node.position.y / 100))).size).toBe(3)
   for (const [index, node] of nodes.entries())
@@ -170,7 +170,7 @@ test("five or more roles use three columns with no overlaps and edges from the s
           node.position.y + node.height! + 32 <= other.position.y ||
           other.position.y + other.height! + 32 <= node.position.y,
       ).toBe(true)
-  const edges = careerEdges([path], nodes, "automate-role-7")
+  const edges = careerEdges([path], nodes, "automate-role-8")
   expect(
     edges.filter((edge) => edge.target !== "automate").every((edge) => edge.source === "automate"),
   ).toBe(true)
@@ -208,9 +208,38 @@ test.each([1, 2, 3, 4, 5, 6, 7, 10])(
   (count) => {
     const path = { ...careerPaths[0]!, roles: Array.from({ length: count }, (_, i) => `Role ${i}`) }
     const roles = buildCareerNodes([path], "Present").filter((node) => node.data.kind === "role")
-    expect(new Set(roles.map((node) => node.position.x)).size).toBe(count <= 4 ? 1 : 3)
+    expect(new Set(roles.map((node) => node.position.x)).size).toBe(count <= 8 ? 1 : 3)
     expect(new Set(roles.map((node) => node.position.y)).size).toBe(
-      count <= 4 ? count : Math.ceil(count / 3),
+      count <= 8 ? count : Math.ceil(count / 3),
     )
   },
 )
+
+test("a branch with five roles stays tidy: one column and every line is a single direct curve", () => {
+  const paths = careerPaths.map((path, index) => ({
+    ...path,
+    roles:
+      index === careerPaths.length - 1
+        ? Array.from({ length: 5 }, (_, i) => `Fifth branch role ${i + 1}`)
+        : path.roles.slice(0, 4),
+  }))
+  const nodes = buildCareerNodes(paths, "Sales Representatives")
+  const last = paths[paths.length - 1]!
+  const roles = nodes.filter((node) => node.data.kind === "role" && node.data.pathId === last.id)
+  expect(roles).toHaveLength(5)
+  expect(new Set(roles.map((node) => node.position.x)).size).toBe(1)
+  for (const edge of careerEdges(paths, nodes, null)) {
+    // A detour around other cards has two curves; a direct line has exactly one.
+    const route = edge.data?.path
+    expect(typeof route).toBe("string")
+    expect((route as string).match(/ C /g)).toHaveLength(1)
+  }
+})
+
+test("columns are spread wide so the map fills the screen", () => {
+  const present = careerNodes.find((node) => node.id === "start")!
+  const strategy = careerNodes.find((node) => node.data.kind === "path")!
+  const role = careerNodes.find((node) => node.data.kind === "role")!
+  expect(strategy.position.x - (present.position.x + present.width!)).toBeGreaterThanOrEqual(450)
+  expect(role.position.x - (strategy.position.x + strategy.width!)).toBeGreaterThanOrEqual(500)
+})
