@@ -12,7 +12,8 @@ export const DEFAULT_CURVE_STATS: CurveStats = { mean: 0.58, sd: 0.12 }
 
 // Canvas (design value): 800 x 240, axis 25% at y 185 and 100% at y 20, so y = 240 - 2.2 * percent.
 export const CURVE_X = { y2024: 80, now: 420, control: 600, end: 760 } as const
-const PERCENT_TO_Y = (percent: number) => 240 - 2.2 * percent
+export const percentToY = (percent: number) => 240 - 2.2 * percent
+const PERCENT_TO_Y = percentToY
 
 // Design values: where each point sits compared with NOW, read off the mockup.
 const PAST_RATIO = { y2024: 0.44, y2025: 0.68 } as const

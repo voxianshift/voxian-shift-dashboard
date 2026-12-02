@@ -15,6 +15,10 @@ export type Region = "ID" | "ASEAN" | "APAC" | "GLOBAL"
 // "commentary" never do (Engine Spec 6).
 export type EvidenceKind = "adoption" | "context" | "commentary"
 
+// How far the adoption described has progressed (Engine Spec 6.1). Assigned per source as a
+// design value and shown on its card, so a person can correct it at review.
+export type AdoptionStage = "pilot" | "partial_production" | "full_production"
+
 // Design values. The vendor weight (0.3) is the Engine Spec's vendor-claim reliability.
 export const TRUST_TIERS: Record<TrustTier, { label: string; weight: number }> = {
   peer_reviewed: { label: "Peer-reviewed journal", weight: 1 },
@@ -49,6 +53,10 @@ export type EvidenceItem = {
   summary: string
   /** A caution a reviewer should read before approving. */
   caution?: string
+  /** Date it was published (YYYY-MM-DD), or null while the date is still to be confirmed. */
+  published: string | null
+  /** Design value: how far the adoption described has progressed. Null for non-adoption sources. */
+  stage: AdoptionStage | null
   /** Whether the page itself was read on 2 Dec 2026, or only a copy or nothing could be opened. */
   pageRead: "yes" | "preprint" | "no"
 }
@@ -56,6 +64,8 @@ export type EvidenceItem = {
 export const EVIDENCE: readonly EvidenceItem[] = [
   {
     id: "fang-2026",
+    published: "2025-10-14",
+    stage: "partial_production",
     title:
       "Generative Artificial Intelligence and Sales Productivity: Field Experiments in Online Retail",
     publisher: "Management Science (INFORMS)",
@@ -73,6 +83,8 @@ export const EVIDENCE: readonly EvidenceItem[] = [
   },
   {
     id: "ilo-wp140",
+    published: "2025-05-20",
+    stage: null,
     title: "Generative AI and Jobs: A Refined Global Index of Occupational Exposure",
     publisher: "International Labour Organization",
     href: "https://www.ilo.org/publications/generative-ai-and-jobs-refined-global-index-occupational-exposure",
@@ -88,6 +100,8 @@ export const EVIDENCE: readonly EvidenceItem[] = [
   },
   {
     id: "salesforce-state-of-sales-2026",
+    published: "2026-02-03",
+    stage: "partial_production",
     title: "Salesforce Announces State of Sales Report for 2026",
     publisher: "Salesforce",
     href: "https://www.salesforce.com/news/stories/state-of-sales-report-announcement-2026/",
@@ -103,6 +117,8 @@ export const EVIDENCE: readonly EvidenceItem[] = [
   },
   {
     id: "salesforce-indonesia-cs",
+    published: "2024-10-23",
+    stage: "partial_production",
     title: "AI is Leading the Charge in Indonesia's Customer Service Transformation",
     publisher: "Salesforce Asia Pacific blog",
     href: "https://www.salesforce.com/ap/blog/ai-is-leading-the-charge-in-indonesias-customer-service-transformation/",
@@ -118,6 +134,8 @@ export const EVIDENCE: readonly EvidenceItem[] = [
   },
   {
     id: "telkom-sales-study",
+    published: null,
+    stage: "pilot",
     title:
       "Adoption of AI Tools and Its Perceived Impact on Sales Workforce Productivity: A Preliminary Exploratory Study",
     publisher: "Atlantis Press (author at PT Telkom Indonesia)",
@@ -135,6 +153,8 @@ export const EVIDENCE: readonly EvidenceItem[] = [
   },
   {
     id: "aws-indonesia-2025",
+    published: "2025-08-07",
+    stage: "partial_production",
     title:
       "New AWS Research shows strong AI adoption momentum in Indonesia, with startups outpacing large enterprises in innovation",
     publisher: "Amazon Web Services press release",
@@ -152,6 +172,8 @@ export const EVIDENCE: readonly EvidenceItem[] = [
   },
   {
     id: "pwc-hopes-fears-2025-id",
+    published: null,
+    stage: null,
     title: "Hopes and Fears 2025: Indonesia",
     publisher: "PwC Indonesia",
     href: "https://www.pwc.com/id/en/publications/consulting/hopes-and-fears-2025-indonesia.pdf",
@@ -166,6 +188,8 @@ export const EVIDENCE: readonly EvidenceItem[] = [
   },
   {
     id: "jakarta-post-2025-04-16",
+    published: "2025-04-16",
+    stage: null,
     title: "How Indonesian enterprises can lead and scale AI adoption",
     publisher: "The Jakarta Post",
     href: "https://www.thejakartapost.com/business/2025/04/17/how-indonesian-enterprises-can-lead-and-scale-ai-adoption",
@@ -184,37 +208,10 @@ export const EVIDENCE: readonly EvidenceItem[] = [
 
 export type ReviewStatus = "pending" | "approved" | "rejected"
 
-export type RoleEvidence = {
-  weight: number
-  sources: number
-  state: "none" | "insufficient" | "counted"
-}
-
-// Engine Spec 6.2: effective weight = trust x region (recency is added when dates are confirmed).
-// Fewer than 2 independent publishers, or weight under 0.3, is "insufficient".
+// Fewer than 2 independent publishers, or a total weight under 0.3, is "insufficient" (Engine Spec 6.2).
 export const MIN_WEIGHT = 0.3
 export const MIN_PUBLISHERS = 2
 
 export function effectiveWeight(item: EvidenceItem): number {
   return Math.round(TRUST_TIERS[item.tier].weight * REGION_FACTOR[item.region] * 100) / 100
-}
-
-export function evidenceForRole(
-  role: RoleId,
-  status: Readonly<Record<string, ReviewStatus>>,
-): RoleEvidence {
-  const used = EVIDENCE.filter(
-    (item) =>
-      status[item.id] === "approved" &&
-      item.kind === "adoption" &&
-      (item.affects === "all" || item.affects.includes(role)),
-  )
-  if (used.length === 0) return { weight: 0, sources: 0, state: "none" }
-  const weight = Math.round(used.reduce((sum, item) => sum + effectiveWeight(item), 0) * 100) / 100
-  const sources = new Set(used.map((item) => item.publisher)).size
-  return {
-    weight,
-    sources,
-    state: weight < MIN_WEIGHT || sources < MIN_PUBLISHERS ? "insufficient" : "counted",
-  }
 }

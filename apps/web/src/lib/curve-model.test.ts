@@ -1,14 +1,15 @@
 import { expect, test } from "vite-plus/test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { bellPath, curveGeometry, DEFAULT_CURVE_STATS } from "./curve-model"
 import {
-  EVIDENCE,
-  TRUST_TIERS,
-  effectiveWeight,
-  evidenceForRole,
-  type ReviewStatus,
-} from "./curve-evidence"
+  ADOPTION_PARAMS,
+  adoptionAt,
+  adoptionBand,
+  adoptionSeries,
+  roleKeyForCode,
+} from "./curve-adoption"
+import { bellPath, curveGeometry, DEFAULT_CURVE_STATS } from "./curve-model"
+import { EVIDENCE, TRUST_TIERS, effectiveWeight, type ReviewStatus } from "./curve-evidence"
 import CurveReviewPage from "../app/(dashboard)/curve-review/page"
 import { TooltipProvider } from "../components/ui/tooltip"
 
@@ -67,45 +68,112 @@ test("a more trusted source weighs more than an unknown article", () => {
   expect(effectiveWeight(journal)).toBeGreaterThan(effectiveWeight(news))
 })
 
+const NOW = new Date("2026-12-02")
+const approve = (...ids: string[]): Record<string, ReviewStatus> =>
+  Object.fromEntries(ids.map((id) => [id, "approved" as const]))
+
 test("only approved adoption evidence counts, and commentary or exposure studies never do", () => {
-  const none: Record<string, ReviewStatus> = {}
-  expect(evidenceForRole("sales", none).state).toBe("none")
+  expect(adoptionAt("sales", {}, NOW).state).toBe("none")
+  expect(adoptionAt("sales", approve("jakarta-post-2025-04-16", "ilo-wp140"), NOW).state).toBe(
+    "none",
+  )
+  expect(adoptionAt("sales", { "fang-2026": "rejected" }, NOW).state).toBe("none")
+  expect(adoptionAt("sales", approve("fang-2026"), NOW).state).toBe("insufficient")
+})
 
-  const onlyNonCounting: Record<string, ReviewStatus> = {
-    "jakarta-post-2025-04-16": "approved",
-    "ilo-wp140": "approved",
-  }
-  expect(evidenceForRole("sales", onlyNonCounting).state).toBe("none")
+test("with too little evidence the score is provisional, never a band", () => {
+  const reading = adoptionAt("sales", approve("salesforce-state-of-sales-2026"), NOW)
+  // One vendor source: below both the publisher minimum and the weight minimum.
+  expect(reading.state).toBe("insufficient")
+  expect(reading.signal).not.toBeNull()
+  expect(reading.signal!).toBeGreaterThan(0)
+  expect(reading.signal!).toBeLessThan(0.35)
+})
 
-  const rejected: Record<string, ReviewStatus> = { "fang-2026": "rejected" }
-  expect(evidenceForRole("sales", rejected).state).toBe("none")
+test("evidence does not fade just because time passes, unless recency is switched on", () => {
+  const ids = approve("fang-2026", "aws-indonesia-2025")
+  const steady = adoptionAt("sales", ids, NOW)
+  const faded = adoptionAt("sales", ids, NOW, EVIDENCE, { recency: true })
+  expect(steady.state).toBe("counted")
+  expect(faded.weight).toBeLessThan(steady.weight)
+  // The trend never dips only because a later date has no new article.
+  const series = adoptionSeries(
+    "sales",
+    approve("fang-2026", "aws-indonesia-2025", "salesforce-state-of-sales-2026"),
+  )
+  const signals = series.map((point) => point.reading.signal).filter((v): v is number => v !== null)
+  expect(signals).toEqual([...signals].sort((x, y) => x - y))
+})
 
-  const one: Record<string, ReviewStatus> = { "fang-2026": "approved" }
-  expect(evidenceForRole("sales", one).state).toBe("insufficient")
+test("the score follows the Engine Spec formula", () => {
+  // Two sources dated on the as-of day: recency 1, so the numbers can be checked by hand.
+  const items = [
+    {
+      ...EVIDENCE.find((i) => i.id === "aws-indonesia-2025")!,
+      id: "a",
+      published: "2026-12-02",
+      publisher: "A",
+      tier: "peer_reviewed" as const,
+      stage: "full_production" as const,
+    },
+    {
+      ...EVIDENCE.find((i) => i.id === "aws-indonesia-2025")!,
+      id: "b",
+      published: "2026-12-02",
+      publisher: "B",
+      tier: "consultancy" as const,
+      stage: "pilot" as const,
+    },
+  ]
+  const reading = adoptionAt("sales", approve("a", "b"), NOW, items)
+  const eff = [1 * 1, 0.6 * 1] // trust x region (Indonesia = 1), recency 1
+  const W = eff[0]! + eff[1]!
+  const S =
+    (eff[0]! * ADOPTION_PARAMS.stage.full_production + eff[1]! * ADOPTION_PARAMS.stage.pilot) / W
+  expect(reading.state).toBe("counted")
+  expect(reading.signal).toBeCloseTo((S * W) / (W + ADOPTION_PARAMS.shrinkage), 3)
+})
 
-  const two: Record<string, ReviewStatus> = {
-    "fang-2026": "approved",
-    "aws-indonesia-2025": "approved",
-  }
-  expect(evidenceForRole("sales", two).state).toBe("counted")
+test("each point only uses sources published by its date", () => {
+  const all = approve(...EVIDENCE.map((item) => item.id))
+  const series = adoptionSeries("cs", all)
+  expect(series.map((point) => point.label)).toEqual(["2024", "2025", "NOW"])
+  // End of 2024 only has the Salesforce Indonesia blog (23 Oct 2024): one publisher.
+  expect(series[0]!.reading.publishers).toBe(1)
+  expect(series[2]!.reading.publishers).toBeGreaterThan(series[0]!.reading.publishers)
+  // A source with no confirmed date never counts.
+  const noDates = adoptionAt("sales", approve("telkom-sales-study", "pwc-hopes-fears-2025-id"), NOW)
+  expect(noDates.state).toBe("none")
 })
 
 test("evidence is tied to the jobs it affects", () => {
-  const csOnly: Record<string, ReviewStatus> = { "salesforce-indonesia-cs": "approved" }
-  expect(evidenceForRole("cs", csOnly).weight).toBeGreaterThan(0)
-  expect(evidenceForRole("sales", csOnly).weight).toBe(0)
+  const csOnly = approve("salesforce-indonesia-cs")
+  expect(adoptionAt("cs", csOnly, NOW).state).not.toBe("none")
+  expect(adoptionAt("sales", csOnly, NOW).state).toBe("none")
+  expect(roleKeyForCode("41-3091.00")).toBe("sales")
+  expect(roleKeyForCode("15-1252.00")).toBeNull()
+  // General evidence applies to every job, including ones the review screen doesn't list.
+  expect(adoptionAt(null, approve("aws-indonesia-2025"), NOW).state).toBe("insufficient")
+})
+
+test("bands follow the spec thresholds", () => {
+  expect(adoptionBand(0.3)).toBe("Emerging")
+  expect(adoptionBand(0.35)).toBe("Visible")
+  expect(adoptionBand(0.6)).toBe("Widespread")
 })
 
 test("the review screen shows trust weights, links and jobs, and starts with nothing approved", () => {
   const html = renderToStaticMarkup(
     createElement(TooltipProvider, null, createElement(CurveReviewPage)),
   )
+  expect(html).toContain("Changes exposure")
+  expect(html).toContain("Shows adoption")
   expect(html).toContain("Peer-reviewed journal")
   expect(html).toContain("I checked the link")
   expect(html).toContain("https://pubsonline.informs.org/")
   expect(html).toContain("Sales rep")
   expect(html).toContain("No approved evidence")
-  expect(html).toContain("Approving here does not change the Curve yet")
+  expect(html).toContain("Approving here does not change the exposure on the Curve")
   expect(html).toContain("Page read:")
   expect(html).toContain("no, blocked")
 })

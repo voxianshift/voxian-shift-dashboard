@@ -13,7 +13,16 @@ import {
 import { baselineIdForOccupation, iloGradient, ILO_GRADIENTS, taskStats } from "@voxian/shared"
 import { useCareerProfile } from "@/components/career-profile-provider"
 import { useIscoMeter } from "@/hooks/use-isco-meter"
-import { bellPath, curveGeometry, DEFAULT_CURVE_STATS, type CurveStats } from "@/lib/curve-model"
+import { adoptionBand, adoptionSeries, roleKeyForCode } from "@/lib/curve-adoption"
+import {
+  bellPath,
+  CURVE_X,
+  curveGeometry,
+  DEFAULT_CURVE_STATS,
+  percentToY,
+  type CurveStats,
+} from "@/lib/curve-model"
+import { useReviewStatus } from "@/lib/curve-review-store"
 import { occupationModels } from "@/lib/occupations"
 import { Button } from "@/components/ui/button"
 import { PanelHeading } from "@/components/radar-panel"
@@ -105,6 +114,21 @@ export default function InsightsPage() {
     tasks && tasks.length > 0 ? taskStats(tasks.map((t) => t.exposure)) : undefined
   const stats = ownStats ?? DEFAULT_CURVE_STATS
   const geometry = curveGeometry(stats)
+  // Adoption evidence from the sources a person approved on the review screen (a separate measure).
+  const [reviewed] = useReviewStatus()
+  const adoptionXs = [CURVE_X.y2024, geometry.past.y2025.x, CURVE_X.now]
+  const adoptionPoints = adoptionSeries(
+    roleKeyForCode(profile.primaryOccupation),
+    reviewed,
+  ).flatMap((point, index) =>
+    point.reading.signal === null
+      ? []
+      : [{ x: adoptionXs[index]!, y: percentToY(point.reading.signal * 100), ...point }],
+  )
+  const adoptionLine = adoptionPoints
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
+    .join(" ")
+  const lastAdoption = adoptionPoints[adoptionPoints.length - 1]
   const shape = geometry.scenarios[scenario.id]
   const gradient = iloGradient(stats.mean, stats.sd)
   const years = [
@@ -239,6 +263,41 @@ export default function InsightsPage() {
                     />
                   </g>
                 ))}
+                {adoptionPoints.length > 1 && (
+                  <path
+                    d={adoptionLine}
+                    fill="none"
+                    stroke="#cbd5e1"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeDasharray={lastAdoption?.reading.state === "counted" ? undefined : "4 4"}
+                    aria-hidden="true"
+                  />
+                )}
+                {adoptionPoints.map((point) => (
+                  <circle
+                    key={point.label}
+                    cx={point.x}
+                    cy={point.y}
+                    r="4.5"
+                    fill={point.reading.state === "counted" ? "#cbd5e1" : "var(--background)"}
+                    stroke="#cbd5e1"
+                    strokeWidth="2"
+                  />
+                ))}
+                {lastAdoption && (
+                  <text
+                    x={lastAdoption.x - 8}
+                    y={lastAdoption.y < 200 ? lastAdoption.y + 17 : lastAdoption.y - 12}
+                    textAnchor="end"
+                    fill="#cbd5e1"
+                    fontSize="12"
+                    fontFamily="monospace"
+                  >
+                    Adoption evidence {lastAdoption.reading.signal!.toFixed(2)}
+                    {lastAdoption.reading.state === "counted" ? "" : " (provisional)"}
+                  </text>
+                )}
                 <circle cx="760" cy={shape.end.y} r="6" fill={scenario.color} />
                 <circle
                   cx={geometry.past.start.x}
@@ -343,6 +402,19 @@ export default function InsightsPage() {
                     ? "From the ILO task scores for your role. The shaded band, before and after NOW, is plus or minus σ."
                     : "Example role shown until your role's ILO task scores load. The shaded band, before and after NOW, is plus or minus σ."}{" "}
                   Past and future lines are simulated for this demo from μ and σ.
+                </p>
+                <p className="mt-2">
+                  <span className="font-medium text-foreground">Adoption evidence line:</span>{" "}
+                  {lastAdoption
+                    ? `a separate measure from exposure, from sources a person approved. ${
+                        lastAdoption.reading.state === "counted"
+                          ? `${adoptionBand(lastAdoption.reading.signal!)} today.`
+                          : "Provisional, because there is not enough evidence yet."
+                      } It is not the share of tasks or employers using AI.`
+                    : "none yet, because no adoption evidence has been approved for this job."}{" "}
+                  <Link href="/curve-review" className="underline underline-offset-4">
+                    Review the evidence
+                  </Link>
                 </p>
               </div>
             </div>
