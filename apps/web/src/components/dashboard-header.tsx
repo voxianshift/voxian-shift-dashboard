@@ -1,6 +1,7 @@
 "use client"
 
-import { PanelLeft, Radio } from "lucide-react"
+import { LayoutDashboard, PanelLeft, Radio } from "lucide-react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { useSidebar } from "@/components/ui/sidebar"
@@ -10,7 +11,8 @@ import { navTitle } from "@/lib/nav"
 
 export function DashboardHeader() {
   const { toggleSidebar } = useSidebar()
-  const { title } = navTitle(usePathname())
+  const pathname = usePathname()
+  const { title } = navTitle(pathname)
   const { isOpen, toggleOpen } = useLumiChat()
 
   return (
@@ -30,6 +32,16 @@ export function DashboardHeader() {
           <Radio className="size-3.5" /> AI disruption radar{" "}
           <span className="ml-2 border px-1.5 py-0.5 font-mono text-[12px]">DEMO</span>
         </span>
+        <Button
+          asChild
+          size="icon-xs"
+          variant={pathname.startsWith("/curve-review") ? "secondary" : "ghost"}
+          className="text-muted-foreground"
+        >
+          <Link href="/curve-review" aria-label="Developer dashboard" title="Developer dashboard">
+            <LayoutDashboard />
+          </Link>
+        </Button>
         <Button
           size="sm"
           variant={isOpen ? "secondary" : "outline"}
