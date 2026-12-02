@@ -10,7 +10,7 @@ import {
 } from "./curve-adoption"
 import { bellPath, curveGeometry, DEFAULT_CURVE_STATS } from "./curve-model"
 import { EVIDENCE, TRUST_TIERS, effectiveWeight, type ReviewStatus } from "./curve-evidence"
-import CurveReviewPage from "../app/(dashboard)/curve-review/page"
+import DeveloperDashboardPage from "../app/(dashboard)/developer/page"
 import { TooltipProvider } from "../components/ui/tooltip"
 
 test("each role gets its own curve from its μ and σ", () => {
@@ -162,10 +162,14 @@ test("bands follow the spec thresholds", () => {
   expect(adoptionBand(0.6)).toBe("Widespread")
 })
 
-test("the review screen shows trust weights, links and jobs, and starts with nothing approved", () => {
+test("the developer dashboard opens on the Curve with trust weights, links and jobs, and nothing approved", () => {
   const html = renderToStaticMarkup(
-    createElement(TooltipProvider, null, createElement(CurveReviewPage)),
+    createElement(TooltipProvider, null, createElement(DeveloperDashboardPage)),
   )
+  expect(html).toContain("Developer dashboard")
+  expect(html).toContain("The Curve")
+  expect(html).toContain("The Navigator")
+  expect(html).toContain("to review")
   expect(html).toContain("Changes exposure")
   expect(html).toContain("Shows adoption")
   expect(html).toContain("Peer-reviewed journal")

@@ -3,20 +3,28 @@
 import { useCallback, useEffect, useState } from "react"
 import type { ReviewStatus } from "./curve-evidence"
 
-const KEY = "voxian-curve-review-v1"
+// Each dashboard section keeps its own choices. The Curve key is unchanged so saved approvals stay.
+export type ReviewSection = "curve" | "navigator"
+const KEYS: Record<ReviewSection, string> = {
+  curve: "voxian-curve-review-v1",
+  navigator: "voxian-navigator-review-v1",
+}
 
 // Source ids approved as part of the product itself, so every viewer sees them. Add an id here
 // only after a person has opened its link and checked it. Empty until then.
-export const RECORDED_APPROVALS: readonly string[] = []
+export const RECORDED_APPROVALS: Record<ReviewSection, readonly string[]> = {
+  curve: [],
+  navigator: [],
+}
 
 type Statuses = Record<string, ReviewStatus>
 
-const recorded = (): Statuses =>
-  Object.fromEntries(RECORDED_APPROVALS.map((id) => [id, "approved" as const]))
+const recorded = (section: ReviewSection): Statuses =>
+  Object.fromEntries(RECORDED_APPROVALS[section].map((id) => [id, "approved" as const]))
 
-function readSaved(): Statuses {
+function readSaved(section: ReviewSection): Statuses {
   try {
-    const raw = window.localStorage.getItem(KEY)
+    const raw = window.localStorage.getItem(KEYS[section])
     if (!raw) return {}
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== "object" || parsed === null) return {}
@@ -32,26 +40,31 @@ function readSaved(): Statuses {
 }
 
 /** Review statuses: approvals recorded in the product, plus this browser's own choices. */
-export function useReviewStatus(): [Statuses, (id: string, value: ReviewStatus) => void] {
-  const [status, setStatus] = useState<Statuses>(recorded)
+export function useReviewStatus(
+  section: ReviewSection = "curve",
+): [Statuses, (id: string, value: ReviewStatus) => void] {
+  const [status, setStatus] = useState<Statuses>(() => recorded(section))
 
   useEffect(() => {
-    setStatus({ ...readSaved(), ...recorded() })
-  }, [])
+    setStatus({ ...readSaved(section), ...recorded(section) })
+  }, [section])
 
-  const set = useCallback((id: string, value: ReviewStatus) => {
-    setStatus((previous) => {
-      const next = { ...previous }
-      if (value === "pending") delete next[id]
-      else next[id] = value
-      try {
-        window.localStorage.setItem(KEY, JSON.stringify(next))
-      } catch {
-        /* Not saved; the choice still applies on this page. */
-      }
-      return next
-    })
-  }, [])
+  const set = useCallback(
+    (id: string, value: ReviewStatus) => {
+      setStatus((previous) => {
+        const next = { ...previous }
+        if (value === "pending") delete next[id]
+        else next[id] = value
+        try {
+          window.localStorage.setItem(KEYS[section], JSON.stringify(next))
+        } catch {
+          /* Not saved; the choice still applies on this page. */
+        }
+        return next
+      })
+    },
+    [section],
+  )
 
   return [status, set]
 }
