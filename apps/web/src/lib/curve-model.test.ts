@@ -39,6 +39,11 @@ test("the band is the role's own σ and stays the same width along the line", ()
   const wide = curveGeometry({ mean: 0.5, sd: 0.2 })
   expect(narrow.bandHalf).toBeLessThan(wide.bandHalf)
   expect(curveGeometry({ mean: 0.5, sd: 0 }).bandHalf).toBe(0)
+  // The past line carries the same band as the future lines.
+  expect(curveGeometry({ mean: 0.5, sd: 0.1 }).past.band).toMatch(/^M 80 /)
+  expect(curveGeometry({ mean: 0.5, sd: 0 }).past.band).not.toBe(
+    curveGeometry({ mean: 0.5, sd: 0.2 }).past.band,
+  )
 })
 
 test("extreme values stay inside the chart", () => {

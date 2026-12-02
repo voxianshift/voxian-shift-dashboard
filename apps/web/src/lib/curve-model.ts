@@ -41,7 +41,12 @@ export type ScenarioGeometry = {
 export type CurveGeometry = {
   stats: CurveStats
   now: Point & { percent: number }
-  past: { path: string; start: Point & { percent: number }; y2025: Point & { percent: number } }
+  past: {
+    path: string
+    band: string
+    start: Point & { percent: number }
+    y2025: Point & { percent: number }
+  }
   scenarios: Record<ScenarioId, ScenarioGeometry>
   /** Half height of the band in canvas units: the role's own σ, constant along the line. */
   bandHalf: number
@@ -86,6 +91,10 @@ export function curveGeometry(input: CurveStats = DEFAULT_CURVE_STATS): CurveGeo
     now,
     past: {
       path: `M ${start.x} ${start.y} Q ${control.x} ${control.y} ${now.x} ${now.y}`,
+      // Same constant ±σ band as the future lines, so the past and future widths match.
+      band:
+        `M ${start.x} ${round(start.y - bandHalf)} Q ${control.x} ${round(control.y - bandHalf)} ${now.x} ${round(now.y - bandHalf)}` +
+        ` L ${now.x} ${round(now.y + bandHalf)} Q ${control.x} ${round(control.y + bandHalf)} ${start.x} ${round(start.y + bandHalf)} Z`,
       start,
       y2025: { x: round(p2025.x), y: round(p2025.y), percent: y2025Percent },
     },

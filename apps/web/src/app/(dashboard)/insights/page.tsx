@@ -191,6 +191,7 @@ export default function InsightsPage() {
                   strokeWidth="4"
                   strokeLinecap="round"
                 />
+                <path d={geometry.past.band} fill="#06b6d4" fillOpacity=".15" aria-hidden="true" />
                 <path d={shape.band} fill={scenario.color} fillOpacity=".2" aria-hidden="true" />
                 {scenarios.map((item, index) => (
                   <g
@@ -327,8 +328,8 @@ export default function InsightsPage() {
                 </p>
                 <p className="mt-1">
                   {ownStats
-                    ? "From the ILO task scores for your role. The shaded band on the chart is plus or minus σ."
-                    : "Example role shown until your role's ILO task scores load. The shaded band on the chart is plus or minus σ."}{" "}
+                    ? "From the ILO task scores for your role. The shaded band, before and after NOW, is plus or minus σ."
+                    : "Example role shown until your role's ILO task scores load. The shaded band, before and after NOW, is plus or minus σ."}{" "}
                   Past and future lines are simulated for this demo from μ and σ.
                 </p>
               </div>
