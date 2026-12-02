@@ -548,14 +548,20 @@ function NavigatorCanvas({
         className="relative min-h-[400px] min-w-0 flex-1 overflow-hidden"
         aria-label="Interactive career path canvas"
       >
-        <Button
-          variant="outline"
-          disabled={!commitment?.plan}
-          onClick={() => setPlanOpen(true)}
-          className="absolute top-3 left-3 z-10 border-border bg-card/90 text-foreground shadow-sm backdrop-blur hover:bg-accent hover:text-accent-foreground"
+        {/* The span carries the hint: a disabled button does not receive hover events. */}
+        <span
+          className="absolute top-3 left-3 z-10"
+          title={commitment?.plan ? undefined : "Build a plan from one of the directions first"}
         >
-          <BookOpen /> View full plan
-        </Button>
+          <Button
+            variant="outline"
+            disabled={!commitment?.plan}
+            onClick={() => setPlanOpen(true)}
+            className="border-border bg-card/90 text-foreground shadow-sm backdrop-blur hover:bg-accent hover:text-accent-foreground"
+          >
+            <BookOpen /> View full plan
+          </Button>
+        </span>
         <ReactFlow<RoleNode>
           nodes={careerNodes.map((node) => ({
             ...node,
@@ -607,7 +613,12 @@ function NavigatorCanvas({
             color="var(--navigator-dots)"
             bgColor="var(--navigator-bg)"
           />
-          <Controls showInteractive={false} position="bottom-left" className="[&_button]:!size-9" />
+          <Controls
+            showInteractive={false}
+            position="top-left"
+            // Directly under the View full plan button, left edges aligned.
+            className="!mt-[52px] !ml-3 [&_button]:!size-9"
+          />
         </ReactFlow>
         {selected && (
           <aside
