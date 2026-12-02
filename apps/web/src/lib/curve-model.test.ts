@@ -173,7 +173,7 @@ test("the review screen shows trust weights, links and jobs, and starts with not
   expect(html).toContain("https://pubsonline.informs.org/")
   expect(html).toContain("Sales rep")
   expect(html).toContain("No approved evidence")
-  expect(html).toContain("Approving here does not change the exposure on the Curve")
+  expect(html).toContain("Approving here does not change the Curve")
   expect(html).toContain("Page read:")
   expect(html).toContain("no, blocked")
 })

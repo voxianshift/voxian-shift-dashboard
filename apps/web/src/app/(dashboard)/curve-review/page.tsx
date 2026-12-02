@@ -34,7 +34,7 @@ const GROUPS = [
     id: "adoption",
     title: "Shows adoption",
     blurb:
-      "Evidence of AI actually being used. Approved sources feed the adoption line on the Curve. A separate measure from exposure: it is not the share of tasks or employers using AI.",
+      "Evidence of AI actually being used. It is scored here and not drawn on the Curve yet. A separate measure from exposure: it is not the share of tasks or employers using AI.",
     items: EVIDENCE.filter((item) => item.kind !== "context"),
   },
 ] as const
@@ -199,11 +199,11 @@ export default function CurveReviewPage() {
         className="mb-6 rounded-xl border border-amber-600/40 bg-amber-500/10 px-5 py-4 text-[14px] leading-relaxed"
         role="note"
       >
-        Mockup for review. Approving here does not change the exposure on the Curve. It only decides
-        which adoption evidence the adoption line uses, and it is saved in this browser. Facts on a
-        card were read from the page on 2 Dec 2026 where it says &ldquo;Page read: yes&rdquo;. Still
-        open every link and tick &ldquo;I checked the link&rdquo; before you can approve. Trust
-        weights and stages are design values.
+        Mockup for review. Approving here does not change the Curve. It only sets which adoption
+        evidence is scored below, and it is saved in this browser. Facts on a card were read from
+        the page on 2 Dec 2026 where it says &ldquo;Page read: yes&rdquo;. Still open every link and
+        tick &ldquo;I checked the link&rdquo; before you can approve. Trust weights and stages are
+        design values.
       </p>
 
       {GROUPS.map((group) => (
@@ -241,8 +241,7 @@ export default function CurveReviewPage() {
               <p className="mt-3 text-[13px] text-muted-foreground">
                 Needs at least {MIN_PUBLISHERS} independent publishers and a total weight of{" "}
                 {MIN_WEIGHT} to count. Commentary never counts. A source with no confirmed date or
-                stage waits until it has one. Evidence is not faded as it ages, so the line does not
-                dip just because time passes.
+                stage waits until it has one. Evidence is not faded as it ages.
               </p>
             </div>
           )}
