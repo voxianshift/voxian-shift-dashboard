@@ -4,13 +4,17 @@
 
 Voxian Shift is a career-adaptation prototype for workers navigating AI-driven changes in their jobs. It combines occupation and task-exposure evidence with reviewed career pathways, Gemini-assisted guidance, and a learning plan users can follow and track.
 
-[Live demo](https://voxian-web-184581024855.asia-southeast1.run.app/onboarding) · [Pitch write-up](pitch-deck-writeup.md) · [Process flow](docs/diagrams/voxian-process-flow-gemini.png) · [Architecture](ARCHITECTURE.md)
+> **Top 50 finalist · Google Cloud AI Builder Cup 2026**
+>
+> Voxian Shift was selected to showcase at the Grand Finale in Singapore. [Top 50 team list](https://docs.google.com/document/d/e/2PACX-1vS80TEPz8I0VCcvT8WSsAw942amcSeNZXbSNb26HRZQj7WjMEfLGzneBaZABwC5hccUvU1YDVCpWeiJ/pub).
+
+[Live demo](https://shift.voxian.id/onboarding) · [Pitch write-up](pitch-deck-writeup.md) · [Process flow](docs/diagrams/voxian-process-flow-gemini.png) · [Architecture](ARCHITECTURE.md)
 
 [![Deploy](https://github.com/voxianshift/voxian-shift-dashboard/actions/workflows/deploy.yml/badge.svg)](https://github.com/voxianshift/voxian-shift-dashboard/actions/workflows/deploy.yml)
 
 ## For evaluators
 
-- **Repository:** <https://github.com/voxianshift/voxian-shift-dashboard>. Public visibility verified on 19 October 2026; source and supporting materials can be accessed without a GitHub invitation. Maintainers must preserve repository access throughout evaluation.
+- **Repository:** Source code and supporting materials are public on [GitHub](https://github.com/voxianshift/voxian-shift-dashboard).
 - **Access:** open the live demo and complete onboarding. No account or sign-in is required. Job-title search can be used without uploading a CV.
 - **Suggested walkthrough:** confirm a supported occupation → inspect the Meter and Curve → compare Navigator directions → select a destination → confirm a study schedule → generate a plan → open the Tracker.
 - **Lumi:** use the career copilot for questions about the current page and your reviewed profile.
@@ -56,12 +60,14 @@ Gemini does not set the Meter's exposure scores. A schema-valid AI response is n
 flowchart LR
   Browser[Guest browser] --> Web[Next.js web / Cloud Run]
   Web -->|Same-origin API proxy| API[Fastify API / Cloud Run]
-  API -->|Parameterized SQL via pg| DB[(PostgreSQL)]
+  API -->|Parameterized SQL via pg| DB[(Cloud SQL / PostgreSQL 18)]
   Data[Versioned research + role-library JSON] --> API
   API -->|Server-side API key| Gemini[Gemini Developer API / Google AI Studio]
   Gemini -->|CV extraction| Hydrogen[Gemini 4 Hydrogen]
   Gemini -->|Learning plans| Lite[Gemini 3.5 Flash-Lite]
   Gemini -->|Other AI generation| Flash[Gemini 3.8 Flash by default]
+  Gemini -->|Lumi memory embeddings| Embeddings[gemini-embedding-2]
+  API -->|Missing-role request notifications| Resend[Resend]
   Secrets[Secret Manager in production] --> API
 ```
 
@@ -187,7 +193,8 @@ infra/             Infrastructure support code
 
 - No user authentication is implemented. Guest identity is browser-based; do not treat this demo as an authenticated production service.
 - CVs are processed in memory; raw files and raw extracted text are not persisted by the application. Reviewed structured career context can be saved in the guest profile. AI processing sends relevant CV content to the configured provider. See [CV processing and review](docs/contracts/cv-processing.md).
-- Chat turns, accepted profiles, plans and progress can persist in PostgreSQL. Use the app's reset controls to clear guest data; upload only information appropriate for an evaluation demo.
+- PostgreSQL can store Lumi chats and memories, reviewed profiles, plans, and progress. Restarting the profile clears the profile and occupation selections. A full reset also clears saved plans, progress, and Lumi chats and memories for that guest.
+- If you request a missing role, the app stores the role title and email address separately for follow-up. Guest reset does not remove these requests. See [missing-role requests](docs/onboarding.md#requests-for-missing-roles).
 - Occupational exposure is not a prediction of job loss, timing, salary or an individual's replacement risk. O*NET describes US occupations; local titles, duties and labour markets may differ.
 - Match and CV-alignment percentages are relevance/evidence indicators, not calibrated probabilities, measured proficiency or employment guarantees.
 - Course links, prices and eligibility may change. AI guidance and learning plans need user review.
@@ -199,7 +206,7 @@ infra/             Infrastructure support code
 | Pitch content                            | [Pitch deck write-up](pitch-deck-writeup.md)                                                                         |
 | Process diagram                          | [Transparent PNG](docs/diagrams/voxian-process-flow-gemini.png)                                                      |
 | Full architecture and persistence        | [ARCHITECTURE.md](ARCHITECTURE.md)                                                                                   |
-| Methodology in the demo                  | [Methodology & Proof](https://voxian-web-184581024855.asia-southeast1.run.app/resources) — complete onboarding first |
+| Methodology in the demo                  | [Methodology & Proof](https://shift.voxian.id/resources) — complete onboarding first                                   |
 | Occupation data, scoring and attribution | [Occupation catalogue](docs/occupation-catalogue.md)                                                                 |
 | Navigator library coverage               | [Role library v6](docs/role-library-v6.md)                                                                           |
 | Onboarding                               | [Onboarding implementation](docs/onboarding.md)                                                                      |
